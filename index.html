@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AR编程赛 - 练习工具</title>
+<style>
+/* ===== 全局重置 ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  background: #f0f4f8;
+  color: #333;
+  min-height: 100vh;
+  user-select: none;
+}
+
+/* ===== 顶部导航 ===== */
+.header {
+  background: linear-gradient(135deg, #1a73e8, #0d47a1);
+  color: #fff;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.header h1 { font-size: 1.2rem; font-weight: 600; }
+.header .home-btn {
+  background: rgba(255,255,255,0.2);
+  border: none; color: #fff; font-size: 1.1rem;
+  padding: 6px 12px; border-radius: 6px; cursor: pointer;
+}
+.header .home-btn:hover { background: rgba(255,255,255,0.35); }
+
+/* ===== 页面容器 ===== */
+.page { display: none; }
+.page.active { display: block; }
+.container { max-width: 1100px; margin: 0 auto; padding: 12px; }
+
+/* ===== 首页 ===== */
+.home-container { max-width: 700px; margin: 40px auto; padding: 0 16px; }
+.home-container h2 { font-size: 1.5rem; text-align: center; margin-bottom: 8px; color: #1a73e8; }
+.home-container .subtitle { text-align: center; color: #666; margin-bottom: 24px; }
+.map-list { display: flex; flex-direction: column; gap: 12px; }
+.map-card {
+  background: #fff; border-radius: 12px; padding: 16px 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08); cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  border: 2px solid transparent;
+}
+.map-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.12); border-color: #1a73e8; }
+.map-card .name { font-size: 1.1rem; font-weight: 600; color: #333; }
+.map-card .meta { font-size: 0.85rem; color: #888; margin-top: 4px; }
+.map-card .desc { font-size: 0.9rem; color: #555; margin-top: 8px; line-height: 1.5; }
+
+/* ===== 练习页整体布局 ===== */
+.practice-layout {
+  display: flex; flex-direction: column; gap: 12px;
+}
+/* 状态栏横排 */
+.status-bar {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  background: #fff; border-radius: 12px; padding: 10px 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.status-bar .stat-item {
+  display: flex; align-items: center; gap: 4px;
+  font-weight: 600; font-size: 0.95rem;
+  padding: 4px 10px; border-radius: 8px; background: #f5f7fa;
+}
+.status-bar .stat-item.energy { color: #ff9800; }
+.status-bar .stat-item.wood   { color: #795548; }
+.status-bar .stat-item.steel  { color: #607d8b; }
+.status-bar .stat-item.score  { color: #4caf50; }
+.status-bar .energy-bar-mini {
+  flex: 1; min-width: 80px; height: 10px; background: #e0e0e0;
+  border-radius: 5px; overflow: hidden;
+}
+.status-bar .energy-bar-mini-inner {
+  height: 100%; background: linear-gradient(90deg, #ff9800, #ffc107);
+  border-radius: 5px; transition: width 0.4s;
+}
+.status-bar .controls-inline {
+  display: flex; gap: 6px; margin-left: auto;
+}
+.status-bar .ctrl-btn-sm {
+  padding: 6px 10px; border: none; border-radius: 6px;
+  font-size: 0.85rem; cursor: pointer; font-weight: 500;
+}
+.status-bar .ctrl-btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }
+.status-bar .ctrl-btn-sm:active { transform: scale(0.95); }
+
+.grid-section { width: 100%; max-width: 540px; margin: 0 auto; }
+.card-section { width: 100%; }
+
+/* 旧面板在横排模式下隐藏 */
+.info-section { display: none; }
+
+/* ===== 面板卡片 ===== */
+.panel {
+  background: #fff; border-radius: 12px; padding: 14px 16px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 12px;
+}
+.panel h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; color: #555; }
+
+/* ===== 网格地图 ===== */
+.grid-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  padding: 12px;
+  aspect-ratio: auto;
+  margin: 0 auto;
+}
+.grid-wrapper.dual {
+  max-width: 800px;
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+.grid-wrapper.dual .grid-layer-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.grid-layer-label {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+  color: #555;
+}
+.grid-layer-label .active-dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #4caf50;
+  margin-right: 4px;
+  animation: pulse 1s infinite;
+}
+.grid-layer-label .inactive-dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #ccc;
+  margin-right: 4px;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.grid-map {
+  display: grid;
+  width: 100%;
+  border: 2px solid #333;
+  border-radius: 8px;
+  overflow: visible;
+  position: relative;
+}
+.grid-cell {
+  border: 1px solid #ddd;
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(14px, 4vw, 28px);
+  position: relative;
+  transition: background 0.3s;
+  aspect-ratio: 1;
+}
+.grid-cell.ground { background: #fafaf5; }
+.grid-cell.obstacle { background: #b0bec5; }
+.grid-cell.has-material { background: #fff9c4; }
+.grid-cell.has-material.collected { background: #e8e8e0; }
+.grid-cell.building-site { background: #e3f2fd; }
+.grid-cell.building-site.built { background: #c8e6c9; }
+.grid-cell.forbidden { background: #ffcdd2; }
+.grid-cell.climb-point { background: #c8e6c9; }
+
+.cell-icon { position: relative; z-index: 1; pointer-events: none; font-size: inherit; }
+.cell-marker {
+  position: absolute; bottom: 2px; right: 3px;
+  font-size: 0.45em; opacity: 0.6;
+}
+
+/* —— 红色单向墙 (3D效果) —— */
+.cell-wall {
+  position: absolute; z-index: 8; pointer-events: none;
+  background: linear-gradient(to bottom, #ff5252, #d32f2f, #b71c1c);
+  box-shadow:
+    0 2px 6px rgba(0,0,0,0.35),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+  border-radius: 1px;
+}
+.cell-wall::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(255,255,255,0.15), transparent 50%, rgba(0,0,0,0.1));
+  border-radius: 1px;
+}
+/* 上方墙 */
+.cell-wall.wall-up {
+  top: -2px; left: 12%; right: 12%; height: 8px;
+  border-radius: 1px 1px 3px 3px;
+}
+/* 右方墙 */
+.cell-wall.wall-right {
+  right: -2px; top: 12%; bottom: 12%; width: 8px;
+  border-radius: 3px 1px 1px 3px;
+  background: linear-gradient(to right, #ff5252, #d32f2f, #b71c1c);
+}
+/* 下方墙 */
+.cell-wall.wall-down {
+  bottom: -2px; left: 12%; right: 12%; height: 8px;
+  border-radius: 3px 3px 1px 1px;
+}
+/* 左方墙 */
+.cell-wall.wall-left {
+  left: -2px; top: 12%; bottom: 12%; width: 8px;
+  border-radius: 1px 3px 3px 1px;
+  background: linear-gradient(to right, #ff5252, #d32f2f, #b71c1c);
+}
+
+/* —— 禁止格 —— */
+.forbidden-overlay {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0.5;
+}
+.forbidden-overlay::before,
+.forbidden-overlay::after {
+  content: '';
+  position: absolute;
+  width: 80%; height: 4px;
+  background: #d32f2f;
+  border-radius: 2px;
+}
+.forbidden-overlay::before { transform: rotate(45deg); }
+.forbidden-overlay::after  { transform: rotate(-45deg); }
+
+/* —— 攀爬点 —— */
+.climb-badge {
+  position: absolute; bottom: 1px; right: 1px;
+  font-size: 0.5em; z-index: 2; pointer-events: none;
+  background: #66bb6a; color: #fff;
+  border-radius: 3px; padding: 1px 3px;
+}
+.robot-sprite {
+  position: absolute; z-index: 10;
+  pointer-events: none;
+  width: 0; height: 0;
+  transition: left 0.4s ease, top 0.4s ease;
+}
+.robot-sprite .robot-body {
+  position: absolute;
+  background: #1a73e8; color: #fff;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  z-index: 2;
+}
+/* 三角形指针 — 4个方向 */
+.robot-sprite .robot-nose {
+  position: absolute; z-index: 1;
+  width: 0; height: 0;
+}
+.robot-sprite .robot-nose.dir-up {
+  border-left: solid transparent; border-right: solid transparent;
+  border-bottom: solid #1a73e8;
+}
+.robot-sprite .robot-nose.dir-down {
+  border-left: solid transparent; border-right: solid transparent;
+  border-top: solid #1a73e8;
+}
+.robot-sprite .robot-nose.dir-left {
+  border-top: solid transparent; border-bottom: solid transparent;
+  border-right: solid #1a73e8;
+}
+.robot-sprite .robot-nose.dir-right {
+  border-top: solid transparent; border-bottom: solid transparent;
+  border-left: solid #1a73e8;
+}
+.robot-sprite.animating { transition: left 0.4s ease, top 0.4s ease; }
+.robot-sprite.no-anim { transition: none; }
+
+/* ===== 状态面板 ===== */
+.status-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.status-item {
+  background: #f5f7fa; border-radius: 8px; padding: 10px 12px;
+  text-align: center;
+}
+.status-item .val { font-size: 1.5rem; font-weight: 700; }
+.status-item .lbl { font-size: 0.75rem; color: #888; margin-top: 2px; }
+.status-item.energy .val { color: #ff9800; }
+.status-item.wood .val { color: #795548; }
+.status-item.steel .val { color: #607d8b; }
+.status-item.score .val { color: #4caf50; }
+
+.energy-bar-wrap { margin-top: 10px; }
+.energy-bar-outer {
+  height: 14px; background: #e0e0e0; border-radius: 7px; overflow: hidden;
+}
+.energy-bar-inner {
+  height: 100%; background: linear-gradient(90deg, #ff9800, #ffc107);
+  border-radius: 7px; transition: width 0.4s;
+}
+.energy-text { font-size: 0.8rem; text-align: center; margin-top: 3px; color: #888; }
+
+/* ===== 控制按钮 ===== */
+.controls {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.ctrl-btn {
+  padding: 8px 14px; border: none; border-radius: 8px;
+  font-size: 0.95rem; cursor: pointer; font-weight: 500;
+  transition: opacity 0.15s, transform 0.1s;
+  display: flex; align-items: center; gap: 4px;
+}
+.ctrl-btn:active { transform: scale(0.96); }
+.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-play { background: #4caf50; color: #fff; }
+.btn-pause { background: #ff9800; color: #fff; }
+.btn-step { background: #2196f3; color: #fff; }
+.btn-reset { background: #f44336; color: #fff; }
+.btn-check { background: #9c27b0; color: #fff; }
+
+.speed-control { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.speed-control input { width: 80px; }
+
+/* ===== 卡牌区域 ===== */
+.card-deck {
+  display: flex; gap: 8px; flex-wrap: wrap;
+}
+.card-deck-item {
+  padding: 10px 14px; border-radius: 10px;
+  color: #fff; font-weight: 600; font-size: 0.95rem;
+  cursor: pointer; text-align: center;
+  transition: transform 0.12s, box-shadow 0.12s;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  min-width: 64px;
+}
+.card-deck-item:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.22); }
+.card-deck-item:active { transform: scale(0.94); }
+.card-deck-item .icon { font-size: 1.3rem; display: block; }
+.card-deck-item .label { font-size: 0.8rem; margin-top: 2px; }
+
+.program-area {
+  min-height: 60px; background: #f5f7fa; border-radius: 10px;
+  padding: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+  border: 2px dashed #ccc;
+}
+.program-area.empty::after {
+  content: '👆 点击上方卡牌添加到编程序列';
+  color: #aaa; font-size: 0.9rem; pointer-events: none;
+}
+.program-card {
+  padding: 8px 12px; border-radius: 8px; color: #fff;
+  font-weight: 600; font-size: 0.85rem;
+  display: flex; align-items: center; gap: 4px;
+  cursor: pointer; position: relative;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  animation: popIn 0.2s ease;
+}
+@keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.program-card .del {
+  margin-left: 2px; font-size: 0.7rem; opacity: 0.7;
+  cursor: pointer; line-height: 1;
+}
+.program-card .del:hover { opacity: 1; }
+.program-card.current { outline: 3px solid #ffeb3b; outline-offset: 2px; }
+.program-card.executed { opacity: 0.5; }
+
+.program-stats { font-size: 0.8rem; color: #888; margin-top: 6px; }
+
+/* ===== 建筑选择弹窗 ===== */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.5); z-index: 100;
+  justify-content: center; align-items: center;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: #fff; border-radius: 16px; padding: 24px;
+  max-width: 420px; width: 90%; box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+}
+.modal-box h2 { text-align: center; margin-bottom: 16px; font-size: 1.2rem; }
+.building-options { display: flex; flex-direction: column; gap: 10px; }
+.building-opt {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; border-radius: 10px;
+  border: 2px solid #e0e0e0; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.building-opt:hover { border-color: #1a73e8; background: #f5f8ff; }
+.building-opt.disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+.building-opt .b-icon { font-size: 2rem; }
+.building-opt .b-info { flex: 1; }
+.building-opt .b-name { font-weight: 600; }
+.building-opt .b-cost { font-size: 0.8rem; color: #888; }
+.building-opt .b-score { font-weight: 700; color: #4caf50; font-size: 1.1rem; }
+
+/* ===== 消息提示 ===== */
+.toast {
+  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  background: #333; color: #fff; padding: 10px 20px; border-radius: 20px;
+  font-size: 0.9rem; z-index: 200; opacity: 0; transition: opacity 0.3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+.toast.error { background: #f44336; }
+
+/* ===== 响应式 ===== */
+@media (max-width: 700px) {
+  .practice-layout { flex-direction: column; }
+  .grid-section { max-width: 100%; }
+  .info-section { max-width: 100%; }
+  .header h1 { font-size: 1rem; }
+  .card-deck-item { padding: 8px 10px; min-width: 50px; font-size: 0.8rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<header class="header">
+  <span style="font-size:1.4rem;">🤖</span>
+  <h1>AR编程赛 - 练习工具</h1>
+  <button class="home-btn" onclick="goHome()">🏠 首页</button>
+</header>
+
+<!-- Toast消息 -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== 首页 ===== -->
+<div class="page active" id="homePage">
+  <div class="home-container">
+    <h2>🗺️ 选择练习地图</h2>
+    <p class="subtitle">点击地图卡片开始练习 ↓</p>
+    <div class="map-list" id="mapList"></div>
+  </div>
+</div>
+
+<!-- ===== 练习页 ===== -->
+<div class="page" id="practicePage">
+  <div class="container">
+    <div class="practice-layout">
+      <!-- 顶部状态栏 -->
+      <div class="status-bar" id="statusBar">
+        <span style="font-weight:700;">🗺️ <span id="mapName"></span></span>
+        <span id="layerIndicator" style="display:none;font-size:0.8rem;color:#4caf50;"></span>
+        <div class="stat-item energy">⚡<span id="energyVal">--</span></div>
+        <div class="energy-bar-mini"><div class="energy-bar-mini-inner" id="energyBar" style="width:100%"></div></div>
+        <div class="stat-item wood">🪵<span id="woodVal">0</span></div>
+        <div class="stat-item steel">⚙️<span id="steelVal">0</span></div>
+        <div class="stat-item score">⭐<span id="scoreVal">0</span></div>
+        <div class="controls-inline">
+          <button class="ctrl-btn-sm btn-play" id="btnPlay" onclick="onPlay()">▶运行</button>
+          <button class="ctrl-btn-sm btn-pause" id="btnPause" onclick="onPause()" disabled>⏸</button>
+          <button class="ctrl-btn-sm btn-step" id="btnStep" onclick="onStep()">⏭</button>
+          <button class="ctrl-btn-sm btn-reset" onclick="onReset()">↺</button>
+          <button class="ctrl-btn-sm btn-check" onclick="onClearProgram()">🗑️</button>
+        </div>
+        <div class="speed-control" style="margin-left:4px;">
+          <input type="range" min="200" max="1500" value="500" id="speedSlider" oninput="onSpeedChange(this.value)" style="width:60px;">
+        </div>
+      </div>
+
+      <!-- 中间：网格地图 -->
+      <div class="grid-section" id="gridSection">
+        <div class="grid-wrapper" id="gridWrapper">
+          <div class="grid-layer-wrap" id="lowerLayerWrap" style="display:none;">
+            <div class="grid-layer-label" id="lowerLayerLabel"><span class="active-dot"></span>下层</div>
+            <div class="grid-map" id="gridMapLower"></div>
+          </div>
+          <div class="grid-layer-wrap" id="upperLayerWrap" style="display:none;">
+            <div class="grid-layer-label" id="upperLayerLabel"><span class="inactive-dot"></span>上层</div>
+            <div class="grid-map" id="gridMapUpper"></div>
+          </div>
+          <div class="grid-map" id="gridMap" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- 提示面板 -->
+      <div class="panel" id="hintsPanel" style="display:none;max-width:540px;margin:0 auto;width:100%;">
+        <h3>💡 任务提示</h3>
+        <p style="font-size:0.85rem;color:#666;line-height:1.6;" id="hintsText"></p>
+      </div>
+
+      <!-- 底部：卡牌区域 -->
+      <div class="card-section">
+        <div class="panel">
+          <h3>🃏 卡牌库（点击添加）</h3>
+          <div class="card-deck" id="cardDeck"></div>
+        </div>
+        <div class="panel">
+          <h3>📋 编程序列 <span style="font-weight:400;font-size:0.8rem;color:#888;" id="programCount"></span></h3>
+          <div class="program-area empty" id="programArea"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 建筑选择弹窗 -->
+<div class="modal-overlay" id="buildingModal">
+  <div class="modal-box">
+    <h2>🏗️ 选择建造建筑</h2>
+    <div class="building-options" id="buildingOptions"></div>
+    <p style="text-align:center;margin-top:12px;font-size:0.85rem;color:#888;">
+      现有材料：🪵<span id="modalWood">0</span> ⚙️<span id="modalSteel">0</span> | ⚡能量：<span id="modalEnergy">0</span>
+    </p>
+    <button class="ctrl-btn btn-reset" style="width:100%;margin-top:12px;justify-content:center;"
+            onclick="onSkipBuilding()">跳过建造</button>
+  </div>
+</div>
+
+<!-- JS文件 -->
+<script src="js/constants.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/maps.js"></script>
+<script>
+// ============================================================
+// AR编程赛练习工具 - 主应用
+// ============================================================
+
+// --- 全局状态 ---
+const state = {
+  phase: Phase.EDITING,
+  currentMap: null,
+  program: [],
+  snapshots: [],
+  currentSnapshot: null,
+  actionLog: [],
+  speed: 500,
+  autoTimer: null,
+  pendingBuilding: null,
+  executedIndex: -1,
+  currentLayer: 'lower',  // 双层地图当前所在层
+};
+
+// --- 初始化 ---
+function init() {
+  renderHomePage();
+}
+
+// --- 首页 ---
+function renderHomePage() {
+  const list = document.getElementById('mapList');
+  list.innerHTML = PRESET_MAPS.map((m, i) => `
+    <div class="map-card" onclick="loadMap('${m.id}')">
+      <div class="name">${i + 1}. ${m.name}</div>
+      <div class="meta">${m.width}×${m.height} | 初始能量: ${m.initialEnergy} | 起始方向: ${DIRECTION_ARROWS[m.startDirection]}</div>
+      <div class="desc">${m.description}</div>
+    </div>
+  `).join('');
+}
+
+function goHome() {
+  stopAuto();
+  state.phase = Phase.EDITING;
+  state.currentMap = null;
+  state.program = [];
+  state.currentLayer = 'lower';
+  // 重置为单层布局
+  document.getElementById('gridMap').style.display = 'grid';
+  document.getElementById('lowerLayerWrap').style.display = 'none';
+  document.getElementById('upperLayerWrap').style.display = 'none';
+  document.getElementById('gridWrapper').className = 'grid-wrapper';
+  document.getElementById('gridSection').style.maxWidth = '';
+  document.getElementById('layerIndicator').style.display = 'none';
+  document.getElementById('homePage').classList.add('active');
+  document.getElementById('practicePage').classList.remove('active');
+}
+
+// --- 加载地图 ---
+function loadMap(id) {
+  const map = PRESET_MAPS.find(m => m.id === id);
+  if (!map) return;
+  stopAuto();
+  state.currentMap = map;
+  state.phase = Phase.EDITING;
+  state.program = [];
+  state.snapshots = [];
+  state.currentSnapshot = createInitialSnapshot(map);
+  state.actionLog = [];
+  state.executedIndex = -1;
+  state.currentLayer = 'lower';
+
+  document.getElementById('homePage').classList.remove('active');
+  document.getElementById('practicePage').classList.add('active');
+  document.getElementById('mapName').textContent = `- ${map.name}`;
+
+  // 双层地图布局
+  const isDual = map.isDoubleLayer;
+  document.getElementById('gridMap').style.display = isDual ? 'none' : 'grid';
+  document.getElementById('lowerLayerWrap').style.display = isDual ? 'block' : 'none';
+  document.getElementById('upperLayerWrap').style.display = isDual ? 'block' : 'none';
+  document.getElementById('gridWrapper').className = 'grid-wrapper' + (isDual ? ' dual' : '');
+  document.getElementById('gridSection').style.maxWidth = isDual ? '850px' : '540px';
+  document.getElementById('layerIndicator').style.display = isDual ? 'inline' : 'none';
+
+  renderAll();
+  updateControls();
+}
+
+// --- 渲染全部 ---
+function renderAll() {
+  // 同步层级状态
+  if (state.currentSnapshot) {
+    state.currentLayer = state.currentSnapshot.currentLayer || 'lower';
+  }
+  renderGrid();
+  renderStatus();
+  renderCardDeck();
+  renderProgram();
+  renderHints();
+}
+
+// --- 渲染网格 ---
+function renderGrid() {
+  const snap = state.currentSnapshot;
+  const map = state.currentMap;
+  if (!snap || !map) return;
+
+  // 单层或双层
+  if (map.isDoubleLayer) {
+    const isLower = snap.currentLayer === 'lower';
+    renderOneGrid('gridMapLower', map, snap.gridSnapshot, map, isLower ? snap.robot : null, isLower);
+    renderOneGrid('gridMapUpper', map, snap.upperGridSnapshot, map, !isLower ? snap.robot : null, !isLower);
+    // 更新层级指示器
+    const ind = document.getElementById('layerIndicator');
+    ind.textContent = isLower ? '(当前: 下层)' : '(当前: 上层)';
+    document.getElementById('lowerLayerLabel').innerHTML = (isLower ? '<span class="active-dot"></span>' : '<span class="inactive-dot"></span>') + '下层';
+    document.getElementById('upperLayerLabel').innerHTML = (!isLower ? '<span class="active-dot"></span>' : '<span class="inactive-dot"></span>') + '上层';
+  } else {
+    renderOneGrid('gridMap', map, snap.gridSnapshot, map, snap.robot, true);
+  }
+}
+
+function renderOneGrid(containerId, map, grid, refMap, robot, isActive) {
+  const gridEl = document.getElementById(containerId);
+  if (!gridEl) return;
+  gridEl.style.aspectRatio = `${map.width} / ${map.height}`;
+  gridEl.style.gridTemplateColumns = `repeat(${map.width}, 1fr)`;
+  gridEl.style.gridTemplateRows = `repeat(${map.height}, 1fr)`;
+  gridEl.style.opacity = isActive ? '1' : '0.6';
+  gridEl.innerHTML = '';
+
+  // 渲染格子
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const cell = grid[y][x];
+      const div = document.createElement('div');
+
+      let icon = '';
+      let cls = 'ground';
+
+      if (cell.terrain === TerrainType.OBSTACLE) {
+        cls = 'obstacle';
+        icon = '🪨';
+      } else if (cell.terrain === TerrainType.FORBIDDEN) {
+        cls = 'forbidden';
+      } else {
+        if (cell.buildingBuilt) {
+          cls = 'building-site built';
+          icon = BUILDING_DEFS[cell.buildingBuilt].icon;
+        } else if (cell.isBuildingSite) {
+          cls = 'building-site';
+          icon = cell.buildingSiteType ? BUILDING_DEFS[cell.buildingSiteType].icon : '🏗️';
+        } else if (cell.material) {
+          cls = 'has-material';
+          if (cell.collected) cls += ' collected';
+          icon = cell.material === MaterialType.WOOD ? '🪵' : '⚙️';
+          if (cell.collected) icon = '✅';
+        }
+        if (cell.isClimbPoint) {
+          cls += ' climb-point';
+          icon = icon || '🪜';
+        }
+      }
+
+      div.className = `grid-cell ${cls}`;
+      if (icon) div.innerHTML = `<span class="cell-icon">${icon}</span>`;
+
+      // 建造点类型标注
+      if (cell.isBuildingSite && !cell.buildingBuilt && cell.buildingSiteType && BUILDING_DEFS[cell.buildingSiteType]) {
+        const bdef = BUILDING_DEFS[cell.buildingSiteType];
+        div.innerHTML += `<span style="position:absolute;top:1px;left:3px;font-size:0.4em;font-weight:700;color:#fff;background:${bdef.color};border-radius:3px;padding:0 3px;z-index:2;pointer-events:none;">${bdef.shortLabel}</span>`;
+      }
+
+      // 禁止格加红X
+      if (cell.terrain === TerrainType.FORBIDDEN) {
+        div.innerHTML += '<div class="forbidden-overlay"></div>';
+      }
+
+      // 攀爬点徽章
+      if (cell.isClimbPoint && cell.terrain !== TerrainType.FORBIDDEN) {
+        div.innerHTML += '<span class="climb-badge">🪜</span>';
+      }
+
+      // 起始位置标记
+      if (isActive && x === refMap.startPosition.x && y === refMap.startPosition.y) {
+        div.innerHTML += '<span class="cell-marker">🚩</span>';
+      }
+
+      // 红色单向墙：本格子的 + 邻居格子的反向墙
+      const wallsToRender = new Set(cell.boundaryWalls || []);
+      // 检查四个方向的邻居：如果邻居有墙朝向本格，本格对应方向也画墙
+      const neighborChecks = [
+        { dx: 0, dy: -1, dir: Direction.UP,    opp: Direction.DOWN },
+        { dx: 1, dy: 0,  dir: Direction.RIGHT, opp: Direction.LEFT },
+        { dx: 0, dy: 1,  dir: Direction.DOWN,  opp: Direction.UP },
+        { dx: -1, dy: 0, dir: Direction.LEFT,  opp: Direction.RIGHT },
+      ];
+      for (const nc of neighborChecks) {
+        const nx = x + nc.dx, ny = y + nc.dy;
+        if (nx >= 0 && nx < map.width && ny >= 0 && ny < map.height) {
+          const neighbor = grid[ny][nx];
+          if (neighbor.boundaryWalls && neighbor.boundaryWalls.includes(nc.opp)) {
+            wallsToRender.add(nc.dir);
+          }
+        }
+      }
+      for (const wallDir of wallsToRender) {
+        const wallCls = wallDir === Direction.UP ? 'wall-up' :
+                        wallDir === Direction.RIGHT ? 'wall-right' :
+                        wallDir === Direction.DOWN ? 'wall-down' : 'wall-left';
+        div.innerHTML += `<div class="cell-wall ${wallCls}"></div>`;
+      }
+
+      gridEl.appendChild(div);
+    }
+  }
+
+  // 机器人（仅活跃层）
+  if (robot && isActive) {
+    renderRobot(gridEl, robot, map.width);
+  }
+}
+
+function renderRobot(gridEl, robot, mapWidth) {
+  const cellSize = (gridEl.getBoundingClientRect().width || gridEl.clientWidth) / mapWidth;
+  if (cellSize <= 0) { requestAnimationFrame(() => renderGrid()); return; }
+  const R = cellSize * 0.16;
+  const noseW = R * 0.7;
+  const noseH = R * 0.8;
+  const margin = cellSize * 0.06;
+  const cx = cellSize / 2;
+  const cy = cellSize / 2;
+
+  let bx, by;
+  switch (robot.direction) {
+    case Direction.UP:    bx = cx; by = margin + R; break;
+    case Direction.RIGHT: bx = cellSize - margin - R; by = cy; break;
+    case Direction.DOWN:  bx = cx; by = cellSize - margin - R; break;
+    case Direction.LEFT:  bx = margin + R; by = cy; break;
+  }
+
+  let noseDir, noseLeft, noseTop, noseBorderW;
+  const hw = noseW / 2;
+  switch (robot.direction) {
+    case Direction.UP:
+      noseDir = 'dir-up'; noseLeft = bx - hw; noseTop = by - R - noseH + 1;
+      noseBorderW = `0 ${hw}px ${noseH}px ${hw}px`; break;
+    case Direction.RIGHT:
+      noseDir = 'dir-right'; noseLeft = bx + R - 1; noseTop = by - hw;
+      noseBorderW = `${hw}px 0 ${hw}px ${noseH}px`; break;
+    case Direction.DOWN:
+      noseDir = 'dir-down'; noseLeft = bx - hw; noseTop = by + R - 1;
+      noseBorderW = `${noseH}px ${hw}px 0 ${hw}px`; break;
+    case Direction.LEFT:
+      noseDir = 'dir-left'; noseLeft = bx - R - noseH + 1; noseTop = by - hw;
+      noseBorderW = `${hw}px ${noseH}px ${hw}px 0`; break;
+  }
+
+  const robotEl = document.createElement('div');
+  robotEl.className = 'robot-sprite no-anim';
+  robotEl.id = 'robotEl';
+  robotEl.style.left = (robot.position.x * cellSize) + 'px';
+  robotEl.style.top = (robot.position.y * cellSize) + 'px';
+  robotEl.style.fontSize = (R * 0.9) + 'px';
+  robotEl.innerHTML =
+    `<div class="robot-body" style="
+      width:${R*2}px; height:${R*2}px;
+      left:${bx - R}px; top:${by - R}px;
+      line-height:${R*2}px;
+    ">🤖</div>` +
+    `<div class="robot-nose ${noseDir}" style="
+      left:${noseLeft}px; top:${noseTop}px;
+      border-width: ${noseBorderW};
+    "></div>`;
+  gridEl.appendChild(robotEl);
+}
+
+// --- 渲染状态 ---
+function renderStatus() {
+  const snap = state.currentSnapshot;
+  const map = state.currentMap;
+  if (!snap || !map) return;
+
+  document.getElementById('woodVal').textContent = snap.wood;
+  document.getElementById('steelVal').textContent = snap.steel;
+  document.getElementById('scoreVal').textContent = snap.score;
+
+  const pct = map.initialEnergy > 0 ? Math.max(0, (snap.energy / map.initialEnergy) * 100) : 0;
+  document.getElementById('energyBar').style.width = pct + '%';
+  if (pct < 20) document.getElementById('energyBar').style.background = 'linear-gradient(90deg, #f44336, #ff5722)';
+  else if (pct < 50) document.getElementById('energyBar').style.background = 'linear-gradient(90deg, #ff9800, #ffc107)';
+  else document.getElementById('energyBar').style.background = 'linear-gradient(90deg, #4caf50, #8bc34a)';
+
+  document.getElementById('energyVal').textContent = snap.energy + '/' + map.initialEnergy;
+}
+
+// --- 渲染卡牌库 ---
+function renderCardDeck() {
+  document.getElementById('cardDeck').innerHTML = CARD_DEFINITIONS.map(c => `
+    <div class="card-deck-item" style="background:${c.color};" onclick="addCard('${c.type}')" title="${c.desc}">
+      <span class="icon">${c.icon}</span>
+      <span class="label">${c.label}</span>
+    </div>
+  `).join('');
+}
+
+// --- 渲染编程序列 ---
+function renderProgram() {
+  const area = document.getElementById('programArea');
+  const countEl = document.getElementById('programCount');
+
+  if (state.program.length === 0) {
+    area.className = 'program-area empty';
+    area.innerHTML = '';
+    countEl.textContent = '';
+    return;
+  }
+
+  area.className = 'program-area';
+  countEl.textContent = `(${state.program.length} 张卡牌)`;
+
+  area.innerHTML = state.program.map((type, i) => {
+    const def = getCardDef(type);
+    let cls = 'program-card';
+    if (i === state.executedIndex && state.phase === Phase.PAUSED) cls += ' current';
+    if (i < state.executedIndex) cls += ' executed';
+    return `
+      <div class="${cls}" style="background:${def.color};" onclick="removeCard(${i})" title="点击删除">
+        ${def.icon} ${def.label}
+        <span class="del">✕</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// --- 渲染提示 ---
+function renderHints() {
+  const map = state.currentMap;
+  const panel = document.getElementById('hintsPanel');
+  const text = document.getElementById('hintsText');
+  if (map && map.hints && map.hints.length > 0) {
+    panel.style.display = 'block';
+    text.innerHTML = map.hints.map((h, i) => (i + 1) + '. ' + h).join('<br>');
+  } else {
+    panel.style.display = 'none';
+  }
+}
+
+// --- 卡牌操作 ---
+function addCard(type) {
+  if (state.phase === Phase.RUNNING) return;
+  state.program.push(type);
+  renderProgram();
+  updateControls();
+}
+
+function removeCard(index) {
+  if (state.phase === Phase.RUNNING) return;
+  state.program.splice(index, 1);
+  renderProgram();
+  updateControls();
+}
+
+function onClearProgram() {
+  if (state.phase === Phase.RUNNING) return;
+  state.program = [];
+  renderProgram();
+  updateControls();
+}
+
+// --- 控制按钮状态 ---
+function updateControls() {
+  const running = state.phase === Phase.RUNNING;
+  const hasProgram = state.program.length > 0;
+  const hasStarted = state.snapshots.length > 0;
+
+  document.getElementById('btnPlay').disabled = running || !hasProgram;
+  document.getElementById('btnPause').disabled = !running;
+  document.getElementById('btnStep').disabled = running || !hasProgram;
+}
+
+// --- 模拟控制 ---
+function onPlay() {
+  if (state.phase === Phase.EDITING || state.phase === Phase.FINISHED) {
+    // 全新开始
+    state.snapshots = [createInitialSnapshot(state.currentMap)];
+    state.currentSnapshot = state.snapshots[0];
+    state.actionLog = [];
+    state.executedIndex = -1;
+    renderAll();
+  }
+
+  if (state.executedIndex >= state.program.length - 1) {
+    // 已经执行完了，重置再开始
+    state.snapshots = [createInitialSnapshot(state.currentMap)];
+    state.currentSnapshot = state.snapshots[0];
+    state.actionLog = [];
+    state.executedIndex = -1;
+    renderAll();
+  }
+
+  state.phase = Phase.RUNNING;
+  updateControls();
+  runNextStep();
+}
+
+function onPause() {
+  stopAuto();
+  state.phase = Phase.PAUSED;
+  updateControls();
+  renderProgram();
+}
+
+function onStep() {
+  if (state.phase === Phase.EDITING || state.phase === Phase.FINISHED) {
+    state.snapshots = [createInitialSnapshot(state.currentMap)];
+    state.currentSnapshot = state.snapshots[0];
+    state.actionLog = [];
+    state.executedIndex = -1;
+    renderAll();
+  }
+  state.phase = Phase.PAUSED;
+  stopAuto();
+  doStep();
+  updateControls();
+  renderProgram();
+}
+
+function onReset() {
+  stopAuto();
+  state.phase = Phase.EDITING;
+  state.snapshots = [];
+  state.currentSnapshot = createInitialSnapshot(state.currentMap);
+  state.actionLog = [];
+  state.executedIndex = -1;
+  state.pendingBuilding = null;
+  state.currentLayer = 'lower';
+  hideModal();
+  renderAll();
+  updateControls();
+  renderProgram();
+}
+
+function onSpeedChange(val) {
+  state.speed = parseInt(val);
+  document.getElementById('speedLabel').textContent = val + 'ms';
+}
+
+// --- 执行逻辑 ---
+function runNextStep() {
+  if (state.phase !== Phase.RUNNING) return;
+
+  const nextIndex = state.executedIndex + 1;
+  if (nextIndex >= state.program.length) {
+    finishSimulation('程序执行完毕！');
+    return;
+  }
+
+  // 如果有待处理的建造选择，先暂停
+  if (state.pendingBuilding) {
+    state.phase = Phase.PAUSED;
+    updateControls();
+    showBuildingModal();
+    return;
+  }
+
+  doStepRaw(nextIndex);
+
+  if (state.pendingBuilding) {
+    state.phase = Phase.PAUSED;
+    updateControls();
+    showBuildingModal();
+    return;
+  }
+
+  if (state.phase === Phase.FINISHED) return;
+
+  if (state.executedIndex >= state.program.length - 1) {
+    finishSimulation('程序执行完毕！');
+    return;
+  }
+
+  // 继续自动执行
+  state.autoTimer = setTimeout(() => runNextStep(), state.speed);
+}
+
+function doStep() {
+  const nextIndex = state.executedIndex + 1;
+  if (nextIndex >= state.program.length) {
+    finishSimulation('程序执行完毕！');
+    return;
+  }
+  if (state.pendingBuilding) {
+    showBuildingModal();
+    return;
+  }
+  doStepRaw(nextIndex);
+  if (state.pendingBuilding) {
+    showBuildingModal();
+  }
+}
+
+function doStepRaw(index) {
+  const cardType = state.program[index];
+  const snap = state.currentSnapshot;
+
+  const { next, log } = executeCard(snap, cardType);
+
+  state.actionLog.push(log);
+  state.executedIndex = index;
+  state.snapshots.push(next);
+  state.currentSnapshot = next;
+  state.currentLayer = next.currentLayer || 'lower';
+
+  if (!log.success) {
+    showToast('❌ ' + log.errorMessage, true);
+    renderAll();
+    renderProgram();
+    // 任何失败操作立即终止，计算当前得分
+    finishSimulation('任务失败: ' + log.errorMessage + ' | 最终得分: ' + next.score);
+    return;
+  }
+
+  if (log.needsBuildingChoice) {
+    state.pendingBuilding = next.robot.position;
+    return;
+  }
+
+  if (log.needsLayerSwitch) {
+    showToast('🔀 ' + log.message);
+    state.currentLayer = next.currentLayer;
+    renderAll();
+    renderProgram();
+    return;
+  }
+
+  if (log.energyDepleted) {
+    showToast('⚡ 能量耗尽！', true);
+    finishSimulation('能量耗尽！最终得分: ' + next.score);
+    return;
+  }
+
+  renderAll();
+  renderProgram();
+}
+
+function finishSimulation(msg) {
+  stopAuto();
+  state.phase = Phase.FINISHED;
+  state.pendingBuilding = null;
+  hideModal();
+  updateControls();
+  renderProgram();
+  showToast('🏁 ' + msg + ' | ⭐得分: ' + state.currentSnapshot.score);
+}
+
+function stopAuto() {
+  if (state.autoTimer) {
+    clearTimeout(state.autoTimer);
+    state.autoTimer = null;
+  }
+}
+
+// --- 建筑选择 ---
+function showBuildingModal() {
+  const snap = state.currentSnapshot;
+  document.getElementById('modalWood').textContent = snap.wood;
+  document.getElementById('modalSteel').textContent = snap.steel;
+  document.getElementById('modalEnergy').textContent = snap.energy;
+
+  const opts = document.getElementById('buildingOptions');
+  opts.innerHTML = Object.entries(BUILDING_DEFS).map(([type, def]) => {
+    const needEnergy = def.energyDelta < 0 ? Math.abs(def.energyDelta) : 0;
+    const canBuild = snap.wood >= def.cost.wood && snap.steel >= def.cost.steel && (def.energyDelta >= 0 || snap.energy >= needEnergy);
+    return `
+      <div class="building-opt ${canBuild ? '' : 'disabled'}" onclick="${canBuild ? `chooseBuilding('${type}')` : ''}">
+        <span class="b-icon">${def.icon}</span>
+        <div class="b-info">
+          <div class="b-name">${def.name}</div>
+          <div class="b-cost">需要: 🪵×${def.cost.wood} ⚙️×${def.cost.steel} | ${def.energyDelta >= 0 ? '获得⚡' + def.energyDelta : '消耗⚡' + Math.abs(def.energyDelta)}</div>
+        </div>
+        <span class="b-score">+${def.score}分</span>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('buildingModal').classList.add('show');
+}
+
+function hideModal() {
+  document.getElementById('buildingModal').classList.remove('show');
+}
+
+function chooseBuilding(type) {
+  hideModal();
+  const result = applyBuilding(state.currentSnapshot, type);
+
+  if (!result.success) {
+    showToast('❌ ' + result.error, true);
+    state.pendingBuilding = null;
+    finishSimulation(result.error);
+    return;
+  }
+
+  state.currentSnapshot = result.snapshot;
+  state.snapshots.push(result.snapshot);
+  state.pendingBuilding = null;
+
+  const def = BUILDING_DEFS[type];
+  showToast(`✅ 建造了${def.name}！ +${def.score}分`);
+  renderAll();
+  renderProgram();
+
+  // 建造后检查能量
+  if (state.currentSnapshot.energy <= 0) {
+    finishSimulation('能量耗尽！最终得分: ' + state.currentSnapshot.score);
+    return;
+  }
+
+  // 如果之前是暂停状态，允许继续运行
+  if (state.phase === Phase.PAUSED) {
+    updateControls();
+  }
+}
+
+function onSkipBuilding() {
+  hideModal();
+  state.pendingBuilding = null;
+  showToast('跳过建造');
+  renderAll();
+  renderProgram();
+  if (state.phase === Phase.PAUSED) {
+    updateControls();
+  }
+}
+
+// --- Toast ---
+function showToast(msg, isError) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(el._timeout);
+  el._timeout = setTimeout(() => { el.className = 'toast'; }, 2500);
+}
+
+// --- 窗口大小变化时重新渲染网格 ---
+window.addEventListener('resize', () => {
+  if (state.currentMap) renderGrid();
+});
+
+// --- 启动 ---
+init();
+</script>
+
+</body>
+</html>

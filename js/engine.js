@@ -1,0 +1,337 @@
+/**
+ * AR编程赛 - 模拟引擎（纯函数，无副作用）
+ */
+
+// --- 辅助函数 ---
+
+function cloneGrid(grid) {
+  return grid.map(row => row.map(cell => ({
+    ...cell,
+    buildingBuilt: cell.buildingBuilt,
+    buildingSiteType: cell.buildingSiteType,
+    boundaryWalls: [...(cell.boundaryWalls||[])],
+  })));
+}
+
+function createInitialSnapshot(map) {
+  const snap = {
+    robot: {
+      position: { ...map.startPosition },
+      direction: map.startDirection,
+    },
+    energy: map.initialEnergy,
+    wood: 0,
+    steel: 0,
+    score: 0,
+    gridSnapshot: cloneGrid(map.grid),
+    cardIndex: 0,
+    buildingsBuilt: [],
+    // 双层地图
+    isDoubleLayer: !!map.isDoubleLayer,
+    currentLayer: 'lower',
+    upperGridSnapshot: map.isDoubleLayer ? cloneGrid(map.upperGrid) : null,
+  };
+  return snap;
+}
+
+function getForwardPosition(pos, dir) {
+  const vec = DIRECTION_VECTORS[dir];
+  return { x: pos.x + vec.x, y: pos.y + vec.y };
+}
+
+function isInBounds(pos, grid) {
+  return pos.y >= 0 && pos.y < grid.length && pos.x >= 0 && pos.x < grid[0].length;
+}
+
+function isPassable(cell) {
+  return cell.terrain !== TerrainType.OBSTACLE && cell.terrain !== TerrainType.FORBIDDEN;
+}
+
+// 检查前进方向上是否有红色单向墙阻挡
+function hasWallBlocking(grid, pos, dir) {
+  const cell = grid[pos.y][pos.x];
+  return cell.boundaryWalls && cell.boundaryWalls.includes(dir);
+}
+
+// 获取活跃层的grid
+function getActiveGrid(snap) {
+  return snap.currentLayer === 'lower' ? snap.gridSnapshot : snap.upperGridSnapshot;
+}
+
+// 获取非活跃层的grid
+function getInactiveGrid(snap) {
+  return snap.currentLayer === 'lower' ? snap.upperGridSnapshot : snap.gridSnapshot;
+}
+
+// --- 核心执行函数 ---
+
+function executeCard(snap, cardType) {
+  const log = {
+    cardIndex: snap.cardIndex,
+    cardType,
+    success: true,
+    errorMessage: null,
+    energyBefore: snap.energy,
+    energyAfter: snap.energy,
+    message: '',
+  };
+
+  // 深拷贝 snapshot（含双层）
+  const next = {
+    robot: {
+      position: { ...snap.robot.position },
+      direction: snap.robot.direction,
+    },
+    energy: snap.energy,
+    wood: snap.wood,
+    steel: snap.steel,
+    score: snap.score,
+    gridSnapshot: cloneGrid(snap.gridSnapshot),
+    cardIndex: snap.cardIndex + 1,
+    buildingsBuilt: [...snap.buildingsBuilt],
+    isDoubleLayer: snap.isDoubleLayer,
+    currentLayer: snap.currentLayer,
+    upperGridSnapshot: snap.upperGridSnapshot ? cloneGrid(snap.upperGridSnapshot) : null,
+  };
+
+  const robot = next.robot;
+  const grid = getActiveGrid(next);
+
+  switch (cardType) {
+    case CardType.FORWARD: {
+      // 检查当前格子边界是否有单向墙阻挡
+      const curCell = grid[robot.position.y][robot.position.x];
+      if (curCell.boundaryWalls && curCell.boundaryWalls.includes(robot.direction)) {
+        log.success = false;
+        log.errorMessage = '前方有红色单向墙，无法步行通过！请使用跳跃卡翻越。';
+        next.energy -= 1;  // 错误操作仍消耗能量
+        break;
+      }
+
+      const target = getForwardPosition(robot.position, robot.direction);
+      if (!isInBounds(target, grid)) {
+        log.success = false;
+        log.errorMessage = '机器人走出地图边界！';
+        next.energy -= 1;
+        break;
+      }
+      const cell = grid[target.y][target.x];
+      if (!isPassable(cell)) {
+        log.success = false;
+        log.errorMessage = cell.terrain === TerrainType.FORBIDDEN
+          ? '前方是红色禁止格，无法进入！请使用跳跃卡跳过。'
+          : '前方有障碍物，无法前进！';
+        next.energy -= 1;
+        break;
+      }
+      // 检查目标格子是否有反向墙阻挡进入
+      const oppDir = (robot.direction + 2) % 4;
+      if (cell.boundaryWalls && cell.boundaryWalls.includes(oppDir)) {
+        log.success = false;
+        log.errorMessage = '前方格子有红色单向墙阻挡进入！请使用跳跃卡。';
+        next.energy -= 1;
+        break;
+      }
+
+      robot.position = target;
+      next.energy -= 1;
+      log.message = `前进到(${target.x},${target.y})`;
+      break;
+    }
+
+    case CardType.TURN_LEFT:
+      robot.direction = (robot.direction + 3) % 4;
+      next.energy -= 1;
+      log.message = `左转，现在面向${DIRECTION_NAMES[robot.direction]}`;
+      break;
+
+    case CardType.TURN_RIGHT:
+      robot.direction = (robot.direction + 1) % 4;
+      next.energy -= 1;
+      log.message = `右转，现在面向${DIRECTION_NAMES[robot.direction]}`;
+      break;
+
+    case CardType.JUMP: {
+      const curCell = grid[robot.position.y][robot.position.x];
+
+      // 如果当前格子有红色墙 → 翻越墙壁，进入墙后1格
+      if (curCell.boundaryWalls && curCell.boundaryWalls.includes(robot.direction)) {
+        const target = getForwardPosition(robot.position, robot.direction);
+        if (!isInBounds(target, grid)) {
+          log.success = false;
+          log.errorMessage = '翻越墙壁后超出地图边界！';
+          next.energy -= 1;
+          break;
+        }
+        const targetCell = grid[target.y][target.x];
+        if (targetCell.terrain === TerrainType.OBSTACLE) {
+          log.success = false;
+          log.errorMessage = '墙壁后方是障碍物，无法翻越！';
+          next.energy -= 1;
+          break;
+        }
+        robot.position = target;
+        next.energy -= 1;
+        log.message = `翻越红色墙进入(${target.x},${target.y})`;
+        break;
+      }
+
+      // 普通跳跃：2格
+      const mid = getForwardPosition(robot.position, robot.direction);
+      const target = getForwardPosition(mid, robot.direction);
+
+      if (!isInBounds(target, grid)) {
+        log.success = false;
+        log.errorMessage = '跳跃目标超出地图边界！';
+        next.energy -= 1;
+        break;
+      }
+
+      const midCell = isInBounds(mid, grid) ? grid[mid.y][mid.x] : null;
+      const targetCell = grid[target.y][target.x];
+
+      // 障碍物阻挡跳跃
+      if (midCell && midCell.terrain === TerrainType.OBSTACLE) {
+        log.success = false;
+        log.errorMessage = '跳跃路径上有障碍物，无法跳过！请绕行。';
+        next.energy -= 1;
+        break;
+      }
+      if (targetCell.terrain === TerrainType.OBSTACLE) {
+        log.success = false;
+        log.errorMessage = '跳跃落点有障碍物，无法跳过！请绕行。';
+        next.energy -= 1;
+        break;
+      }
+
+      // 跳越红色禁止格消耗2能量
+      const jumpingForbidden = midCell && midCell.terrain === TerrainType.FORBIDDEN;
+      const energyCost = jumpingForbidden ? 2 : 1;
+      next.energy -= energyCost;
+      robot.position = target;
+      log.message = jumpingForbidden
+        ? `跳跃跨过禁止格到(${target.x},${target.y})，消耗2能量`
+        : `跳跃到(${target.x},${target.y})`;
+      break;
+    }
+
+    case CardType.ACTION: {
+      const cell = grid[robot.position.y][robot.position.x];
+
+      // 攀爬点：切换地图层
+      if (cell.isClimbPoint && next.isDoubleLayer) {
+        next.currentLayer = next.currentLayer === 'lower' ? 'upper' : 'lower';
+        next.energy -= 1;
+        const layerName = next.currentLayer === 'lower' ? '下层' : '上层';
+        log.message = `攀爬到${layerName}！现在在(${robot.position.x},${robot.position.y})`;
+        log.needsLayerSwitch = true;
+        break;
+      }
+
+      // 采集材料
+      if (cell.material && !cell.collected) {
+        cell.collected = true;
+        next.energy -= 1;
+        if (cell.material === MaterialType.WOOD) {
+          next.wood += 1;
+          log.message = `采集木材！木材+1 (现有${next.wood})`;
+        } else {
+          next.steel += 1;
+          log.message = `采集钢材！钢材+1 (现有${next.steel})`;
+        }
+        break;
+      }
+
+      // 建造点（有指定类型 → 自动建造；无类型 → 弹窗选择）
+      if (cell.isBuildingSite && !cell.buildingBuilt) {
+        next.energy -= 1;
+        if (cell.buildingSiteType) {
+          // 指定类型建造点：自动建造
+          const bdef = BUILDING_DEFS[cell.buildingSiteType];
+          if (!bdef) { log.success = false; log.errorMessage = '未知建造点类型'; break; }
+          if (next.wood < bdef.cost.wood || next.steel < bdef.cost.steel) {
+            log.success = false;
+            log.errorMessage = `材料不足！${bdef.name}需要${bdef.cost.wood}木材、${bdef.cost.steel}钢材`;
+            break;
+          }
+          next.wood -= bdef.cost.wood;
+          next.steel -= bdef.cost.steel;
+          next.energy += bdef.energyDelta;
+          next.score += bdef.score;
+          cell.buildingBuilt = cell.buildingSiteType;
+          next.buildingsBuilt.push({ type: cell.buildingSiteType, position: { ...robot.position } });
+          log.message = `建造了${bdef.name}！+${bdef.score}分`;
+        } else {
+          // 通用建造点：弹窗选择
+          log.message = '到达建造点，请选择建筑类型';
+          log.needsBuildingChoice = true;
+        }
+        break;
+      }
+
+      // 空动作
+      next.energy -= 1;
+      log.message = '此处没有可采集的材料或可建造的地点';
+      break;
+    }
+
+    default:
+      log.success = false;
+      log.errorMessage = `未知卡牌类型: ${cardType}`;
+  }
+
+  log.energyAfter = next.energy;
+
+  // 能量耗尽检测
+  if (log.success && next.energy <= 0) {
+    log.energyDepleted = true;
+    log.message += ' — 能量耗尽！';
+  }
+
+  return { next, log };
+}
+
+// --- 建造处理 ---
+
+function applyBuilding(snap, buildingType) {
+  const bdef = BUILDING_DEFS[buildingType];
+  if (!bdef) return { success: false, error: '未知建筑类型' };
+
+  const grid = getActiveGrid(snap);
+
+  const next = {
+    robot: { ...snap.robot, position: { ...snap.robot.position } },
+    energy: snap.energy,
+    wood: snap.wood,
+    steel: snap.steel,
+    score: snap.score,
+    gridSnapshot: cloneGrid(snap.gridSnapshot),
+    upperGridSnapshot: snap.upperGridSnapshot ? cloneGrid(snap.upperGridSnapshot) : null,
+    cardIndex: snap.cardIndex,
+    buildingsBuilt: [...snap.buildingsBuilt],
+    isDoubleLayer: snap.isDoubleLayer,
+    currentLayer: snap.currentLayer,
+  };
+
+  if (next.wood < bdef.cost.wood || next.steel < bdef.cost.steel) {
+    return { success: false, error: `材料不足！需要${bdef.cost.wood}木材、${bdef.cost.steel}钢材，现有${next.wood}木材、${next.steel}钢材` };
+  }
+
+  next.wood -= bdef.cost.wood;
+  next.steel -= bdef.cost.steel;
+  next.energy += bdef.energyDelta;
+  next.score += bdef.score;
+
+  const pos = next.robot.position;
+  const activeGrid = getActiveGrid(next);
+  activeGrid[pos.y][pos.x].buildingBuilt = buildingType;
+  next.buildingsBuilt.push({ type: buildingType, position: { ...pos } });
+
+  return { success: true, snapshot: next };
+}
+
+// --- 计分 ---
+
+function calculateScore(buildings) {
+  return buildings.reduce((sum, b) => sum + (BUILDING_DEFS[b.type]?.score || 0), 0);
+}

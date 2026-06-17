@@ -1,0 +1,2 @@
+- [AR编程白名单赛竞赛规则](ar-programming-competition-rules.md) — AR编程白名单赛（小学低年级组）完整规则、任务机制、建筑分值、路径规划要点与赛前准备
+- [AR编程赛补充规则](ar-supplementary-rules.md) — 跳跃点(红色箭头/红色禁止)、攀爬点、双层地图、障碍点等进阶机制
