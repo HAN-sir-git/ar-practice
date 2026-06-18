@@ -45,6 +45,7 @@ const PRESET_MAPS = [
       '机器人从(0,2)出发，面朝↑',
       '右转→前进→左转→前进→动作卡(采集木材)',
     ],
+    solution: ["forward","turn_right","forward","action","turn_left","forward","action"],
   },
 
   // ===== 教学：5×5 障碍绕行 =====
@@ -70,6 +71,7 @@ const PRESET_MAPS = [
       '路线提示：先采钢→右移→采木→绕开障碍→到(1,0)建造',
       '碰到障碍任务立即终止！在草稿纸上先规划好路线',
     ],
+    solution: ["forward","action","turn_right","forward","forward","forward","action","turn_left","forward","forward","forward","turn_left","forward","action"],
   },
 
   // ===== 教学：5×5 红色墙翻越 =====
@@ -95,6 +97,7 @@ const PRESET_MAPS = [
       '前进撞墙任务立即终止！必须先采完材料再去翻墙建造',
       '翻墙跳跃消耗1能量',
     ],
+    solution: ["forward","action","turn_right","forward","forward","forward","action","turn_left","forward","forward","forward","turn_right","forward","forward","turn_right","forward","action"],
   },
 
   // ===== 教学：5×5 禁止格跳跃 =====
@@ -120,6 +123,7 @@ const PRESET_MAPS = [
       '跳过禁止格消耗2能量（是普通跳跃的两倍！）',
       '前进撞禁止格任务立即终止！',
     ],
+    solution: ["forward","action","turn_right","forward","forward","forward","action","turn_left","forward","forward","jump","action"],
   },
 
   // ===== 教学：5×5 高台攀爬 =====
@@ -145,6 +149,7 @@ const PRESET_MAPS = [
       '路线：起点采钢→到(3,3)采木→到(1,1)面朝↑→攀爬(到达1,0高台)→建造巡驿站',
       '攀爬卡会移动到梯子对面的格子并切换高度',
     ],
+    solution: ["forward","action","turn_right","forward","forward","forward","turn_right","forward","action","turn_left","turn_left","forward","forward","forward","turn_right","forward","climb","action"],
   },
 
   // ===== 基础：4×3 建造巡驿站(30分) =====
@@ -168,6 +173,7 @@ const PRESET_MAPS = [
       '巡驿站需要：1木材+1钢材 → 30分',
       '路线参考：前进→动作(采木)→右转→前进×3→动作(采钢)→左转→前进→左转→前进×2→动作(建造巡驿站)',
     ],
+    solution: ["forward","action","turn_right","forward","forward","forward","action","turn_left","forward","turn_left","forward","forward","action"],
   },
 
   // ===== 进阶：5×5 建造应急站(40分) =====
@@ -194,6 +200,7 @@ const PRESET_MAPS = [
       '注意障碍物⛰在(2,3)和(4,3)，需要绕行',
       '木材之间也有障碍(2,3)，直接从上面或下面绕',
     ],
+    solution: ["forward","forward","turn_right","forward","action","turn_right","turn_right","forward","forward","forward","turn_left","forward","action","turn_right","turn_right","forward","forward","turn_left","forward","action"],
   },
 
   // ===== 挑战：6×6 三站全建(120分) =====
@@ -223,6 +230,7 @@ const PRESET_MAPS = [
       '三种建筑共需：5木材+3钢材',
       '先规划好采集路线，再依次建造，注意能量管理',
     ],
+    solution: ["forward","action","forward","action","turn_right","forward","forward","action","turn_left","forward","action","turn_right","turn_right","forward","action","forward","forward","turn_left","forward","action","turn_left","forward","action"],
   },
 
   // ===== 进阶2：5×4 高台+红墙+禁止格 =====
@@ -249,6 +257,7 @@ const PRESET_MAPS = [
       '障碍(1,1)(3,2)只能绕行，禁止格(4,1)必须跳跃跨过或绕行',
       '不同高度格子无法步行通过，必须用攀爬卡！',
     ],
+    solution: ["forward","action","turn_right","forward","forward","jump","action","turn_right","turn_right","forward","forward","turn_left","forward","forward","climb","action"],
   },
 
   // 第1关-散落石块 (10x10) 建造:巡站
@@ -274,6 +283,7 @@ const PRESET_MAPS = [
     ],
     description: '障碍绕行地图。建造巡站。',
     hints: ['避开障碍物|能量42点'],
+    solution: ["forward","forward","turn_left","forward","forward","forward","turn_right","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","action","turn_right","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","action","forward","forward","turn_left","forward","forward","turn_right","forward","forward","action"],
   },
 
   // 第2关-曲折小径 (10x10) 建造:急站
@@ -299,6 +309,7 @@ const PRESET_MAPS = [
     ],
     description: '障碍绕行地图。建造急站。',
     hints: ['避开障碍物|能量44点'],
+    solution: ["forward","forward","turn_left","forward","forward","turn_right","forward","forward","turn_right","forward","forward","action","turn_left","forward","forward","forward","forward","turn_right","forward","forward","turn_left","forward","forward","forward","forward","forward","turn_right","forward","forward","action"],
   },
 
   // 第3关-十字路口 (12x12) 建造:通站
@@ -326,6 +337,7 @@ const PRESET_MAPS = [
     ],
     description: '障碍绕行地图。建造通站。',
     hints: ['避开障碍物|能量58点'],
+    solution: ["forward","forward","forward","turn_right","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","action","turn_left","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","turn_right","forward","action","turn_left","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_right","forward","action","turn_left","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_left","forward","forward","action"],
   },
 
   // 第4关-红墙初现 (12x12) 建造:巡站、巡站
@@ -353,6 +365,7 @@ const PRESET_MAPS = [
     ],
     description: '障碍绕行+红墙翻越地图。建造巡站、巡站。',
     hints: ['避开障碍物|红墙需跳跃翻越|能量66点'],
+    solution: ["forward","forward","turn_left","forward","forward","turn_right","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","turn_right","forward","action","turn_left","forward","forward","forward","forward","turn_right","forward","forward","jump","action","turn_left","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","forward","turn_left","forward","forward","forward","forward","forward","forward","jump","action"],
   },
 
   // 第5关-双塔 (14x14) 建造:巡站、急站
@@ -382,6 +395,7 @@ const PRESET_MAPS = [
     ],
     description: '障碍绕行地图。建造巡站、急站。',
     hints: ['避开障碍物|能量74点'],
+    solution: ["forward","forward","forward","turn_right","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","forward","action","turn_right","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","forward","action"],
   },
 
   // 第6关-禁止通行 (14x14) 建造:巡站、通站
@@ -411,6 +425,7 @@ const PRESET_MAPS = [
     ],
     description: '障碍绕行+红墙翻越+禁止跳跃地图。建造巡站、通站。',
     hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量82点'],
+    solution: ["forward","forward","turn_right","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","forward","jump","action","turn_left","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_left","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","forward","action"],
   },
 
   // 第7关-三塔阵 (16x16) 建造:巡站、巡站、急站
@@ -442,6 +457,7 @@ const PRESET_MAPS = [
     ],
     description: '障碍绕行+红墙翻越地图。建造巡站、巡站、急站。',
     hints: ['避开障碍物|红墙需跳跃翻越|能量94点'],
+    solution: ["forward","forward","turn_right","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","forward","action","turn_left","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_left","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","turn_left","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","forward","turn_right","forward","action","turn_left","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_left","forward","forward","action"],
   },
 
   // 第8关-三大建筑 (16x16) 建造:巡站、急站、通站
@@ -473,6 +489,7 @@ const PRESET_MAPS = [
     ],
     description: '障碍绕行+红墙翻越+禁止跳跃地图。建造巡站、急站、通站。',
     hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量102点'],
+    solution: ["forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_left","forward","forward","forward","turn_right","forward","forward","jump","action","turn_right","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_right","forward","forward","action","turn_left","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_left","forward","forward","action"],
   },
 
   // 第9关-钢铁森林 (18x18) 建造:巡站、通站、巡站
@@ -506,6 +523,7 @@ const PRESET_MAPS = [
     ],
     description: '障碍绕行+红墙翻越+禁止跳跃地图。建造巡站、通站、巡站。',
     hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量119点'],
+    solution: ["forward","forward","turn_left","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_right","forward","forward","action","turn_left","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_left","forward","forward","forward","turn_right","forward","forward","action","turn_left","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","forward","turn_right","forward","forward","action"],
   },
 
   // 第10关-四大天王 (18x18) 建造:巡站、急站、急站、通站
@@ -539,6 +557,7 @@ const PRESET_MAPS = [
     ],
     description: '障碍绕行+红墙翻越+禁止跳跃地图。建造巡站、急站、急站、通站。',
     hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量132点'],
+    solution: ["forward","forward","forward","turn_right","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","jump","action","turn_right","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_left","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","forward","action","turn_left","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","turn_left","forward","forward","action"],
   },
 
   // 第11关-终极试炼 (20x20) 建造:巡站、巡站、急站、急站、通站、通站
@@ -574,6 +593,7 @@ const PRESET_MAPS = [
     ],
     description: '障碍绕行+红墙翻越+禁止跳跃地图。建造巡站、巡站、急站、急站、通站、通站。',
     hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量164点'],
+    solution: ["forward","forward","turn_left","forward","forward","turn_right","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_left","forward","forward","forward","turn_right","forward","action","turn_right","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","turn_right","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","forward","turn_right","forward","action","turn_left","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","turn_right","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","action"],
   },
 
 // ===== 第12关：15×15 双面城市 (左高台右地面) =====
@@ -603,6 +623,7 @@ const PRESET_MAPS = [
     ],
     description: '左高台右地面。梯子(6,0)和(6,7)两处上下。地面采材料→攀上高台→建造→下来→建造。',
     hints: ['左半(列0-6)高台 右半(列7-14)地面', '梯子: (6,7)→←(7,7) 上下高台', '高台: 木材(4,3) 巡站(2,2)', '地面: 钢材(8,14) 木材(10,10)(13,13) 急站(8,7)'],
+    solution: ["forward","turn_left","forward","forward","forward","forward","forward","forward","action","turn_left","turn_left","forward","forward","forward","forward","action","turn_left","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","turn_right","forward","forward","climb","turn_right","forward","forward","forward","forward","forward","action","turn_left","turn_left","forward","forward","forward","forward","forward","climb","turn_left","forward","action"],
   },
 
   // ===== 第13关：15×15 台地穿梭 (中央高台) =====
@@ -632,6 +653,7 @@ const PRESET_MAPS = [
     ],
     description: '中央高台(行2-11列2-12)。北梯子(1,6)和南梯子(11,12)上下进出。',
     hints: ['高台: 巡站(4,4) 木材(6,6) 钢材(7,6)', '地面: 木材(1,13)(12,14) 钢材(13,13) 急站(7,13)', '北梯子(1,6)↓↔(2,6)↑ 南梯子(11,12)↓↔(12,12)↑'],
+    solution: ["forward","forward","turn_right","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","action","turn_left","turn_left","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","climb","turn_left","forward","forward","forward","forward","action","turn_left","turn_left","forward","forward","forward","forward","forward","forward","turn_right","forward","forward","climb","turn_left","forward","action"],
   },
 
   // ===== 第14关：18×18 中央高台 =====
@@ -664,6 +686,7 @@ const PRESET_MAPS = [
     ],
     description: '中央10x10高台(行4-13列4-13)。高台有通站巡站x2材料，地面急站。梯子右下角(13,13)↓↔(14,13)↑。',
     hints: ['高台: 巡站(6,6)(10,12) 通站(8,8) 木材(6,7)(9,10) 钢材(6,10)(11,7)', '地面: 木材(2,16) 钢材(15,16) 急站(8,16)', '梯子(13,13)↓↔(14,13)↑'],
+    solution: ["forward","forward","forward","turn_right","forward","forward","forward","forward","forward","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","action","turn_right","turn_right","forward","forward","forward","forward","forward","forward","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","forward","forward","forward","forward","forward","climb","turn_left","forward","forward","forward","forward","forward","forward","forward","forward","action","turn_right","turn_right","forward","forward","forward","forward","climb","forward","forward","forward","forward","forward","forward","forward","forward","forward","action"],
   },
 
   // ===== 第15关：18×18 左右双高台 =====
@@ -696,6 +719,7 @@ const PRESET_MAPS = [
     ],
     description: '左右双高台。左(行1-7列1-7)巡站+材料，右(行10-16列10-16)急站+材料。地面连通，各一梯子。',
     hints: ['左高台: 巡站(3,3) 木材(5,4) 钢材(2,6) 梯子(7,7)→←(8,7)', '右高台: 急站(13,13) 木材(11,11) 钢材(15,14) 梯子(16,10)↓↑(17,10)', '地面: 钢材(1,17)(0,14) 木材(3,16)(13,17)(6,9) 急站(16,17)'],
+    solution: ["forward","turn_left","forward","forward","forward","forward","forward","forward","forward","action","turn_left","forward","forward","forward","forward","forward","forward","forward","turn_right","forward","forward","action","turn_left","turn_left","forward","forward","forward","forward","forward","forward","forward","forward","forward","turn_left","forward","forward","forward","forward","forward","climb","turn_right","forward","forward","forward","action","turn_left","turn_left","forward","forward","forward","forward","forward","climb","turn_right","turn_right","forward","forward","forward","forward","forward","forward","forward","forward","forward","forward","turn_right","forward","forward","climb","turn_left","forward","forward","forward","forward","forward","forward","forward","action"],
   },
 
 // 共15张预设关卡地图
