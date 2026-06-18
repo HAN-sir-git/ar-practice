@@ -937,10 +937,15 @@ function loadMap(id) {
 
   // 动态宽度
   if (isDual) {
-    document.getElementById('gridSection').style.maxWidth = '850px';
-    document.getElementById('gridWrapper').style.maxWidth = '800px';
-    document.getElementById('hintsPanel').style.maxWidth = '800px';
-    map._cellPx = 36;
+    // 双平面：两个grid并排，按地图尺寸动态扩宽
+    const dualCellPx = 34;
+    const dualGridW = map.width * dualCellPx;
+    const dualWrapperW = Math.min(1400, Math.max(700, dualGridW * 2 + 40));
+    const dualSectionW = dualWrapperW + 60;
+    document.getElementById('gridSection').style.maxWidth = dualSectionW + 'px';
+    document.getElementById('gridWrapper').style.maxWidth = dualWrapperW + 'px';
+    document.getElementById('hintsPanel').style.maxWidth = dualSectionW + 'px';
+    map._cellPx = dualCellPx;
   } else {
     const minCellPx = 36;
     const gridPx = map.width * minCellPx;
