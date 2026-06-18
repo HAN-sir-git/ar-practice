@@ -592,7 +592,7 @@ const PRESET_MAPS = [
       [EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),  G(),G(),G(),G(),G(),G(),G(),G()],
       [EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),  G(),G(),G(),G(),G(),G(),G(),G()],
       [EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),  G(),G(),G(),G(),G(),G(),G(),G()],
-      [EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),LD(EL(G()),Direction.RIGHT), LD(G(),Direction.LEFT),BE(),G(),G(),G(),G(),G()],
+      [EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),LD(EL(G()),Direction.RIGHT), LD(G(),Direction.LEFT),BE(),G(),G(),G(),G(),G(),G()],
       [EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),  G(),G(),G(),G(),G(),G(),G(),G()],
       [EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),  G(),G(),G(),G(),G(),G(),G(),G()],
       [EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),EL(G()),  G(),G(),G(),G(),G(),W(),G(),G()],
