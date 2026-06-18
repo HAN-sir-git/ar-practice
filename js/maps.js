@@ -1,20 +1,28 @@
 /**
- * AR编程赛 - 预设练习地图（所有地图均已BFS验证可完成）
+ * AR编程赛 - 预设练习地图
+ * v2: 单grid+elevation模型，梯子连接不同高度区域
  */
 
+const BASE = { collected: false, buildingBuilt: null, isClimbPoint: false, elevation: 0, ladderDirections: [] };
+
 // 辅助：快速创建单元格
-function G() { return { terrain: TerrainType.GROUND, material: null, collected: false, isBuildingSite: false, buildingBuilt: null, isClimbPoint: false, boundaryWalls: [] }; }
-function O() { return { terrain: TerrainType.OBSTACLE, material: null, collected: false, isBuildingSite: false, buildingBuilt: null, isClimbPoint: false, boundaryWalls: [] }; }
-function F() { return { terrain: TerrainType.FORBIDDEN, material: null, collected: false, isBuildingSite: false, buildingBuilt: null, isClimbPoint: false, boundaryWalls: [] }; }
-function W() { return { terrain: TerrainType.GROUND, material: 'wood', collected: false, isBuildingSite: false, buildingBuilt: null, isClimbPoint: false, boundaryWalls: [] }; }
-function S() { return { terrain: TerrainType.GROUND, material: 'steel', collected: false, isBuildingSite: false, buildingBuilt: null, isClimbPoint: false, boundaryWalls: [] }; }
-function B(type) { return { terrain: TerrainType.GROUND, material: null, collected: false, isBuildingSite: true, buildingSiteType: type || null, buildingBuilt: null, isClimbPoint: false, boundaryWalls: [] }; }
-function BP() { return B('patrol'); }     // 巡驿站建造点 (1木1钢,耗1能量,30分)
-function BE() { return B('emergency'); }   // 应急站建造点 (2木,耗2能量,40分)
-function BC() { return B('communication'); } // 通信站建造点 (2木2钢,耗3能量,50分)
-function C() { return { terrain: TerrainType.GROUND, material: null, collected: false, isBuildingSite: false, buildingBuilt: null, isClimbPoint: true, boundaryWalls: [] }; }
-// 红色箭头（单向墙）：walls 为包含 Direction 的数组，如 [Direction.UP]
-function GW(walls) { return { terrain: TerrainType.GROUND, material: null, collected: false, isBuildingSite: false, buildingBuilt: null, isClimbPoint: false, boundaryWalls: walls || [] }; }
+function G()   { return { ...BASE, terrain: TerrainType.GROUND,     material: null,  isBuildingSite: false, boundaryWalls: [] }; }
+function O()   { return { ...BASE, terrain: TerrainType.OBSTACLE,   material: null,  isBuildingSite: false, boundaryWalls: [] }; }
+function F()   { return { ...BASE, terrain: TerrainType.FORBIDDEN,  material: null,  isBuildingSite: false, boundaryWalls: [] }; }
+function W()   { return { ...BASE, terrain: TerrainType.GROUND,     material: 'wood',  isBuildingSite: false, boundaryWalls: [] }; }
+function S()   { return { ...BASE, terrain: TerrainType.GROUND,     material: 'steel', isBuildingSite: false, boundaryWalls: [] }; }
+function B(type) { return { ...BASE, terrain: TerrainType.GROUND,   material: null,  isBuildingSite: true, buildingSiteType: type || null, boundaryWalls: [] }; }
+function BP()  { return B('patrol'); }        // 巡驿站 (1木1钢,耗1能量,30分)
+function BE()  { return B('emergency'); }     // 应急站 (2木,耗2能量,40分)
+function BC()  { return B('communication'); } // 通信站 (2木2钢,耗3能量,50分)
+function C()   { return { ...BASE, terrain: TerrainType.GROUND,     material: null,  isBuildingSite: false, isClimbPoint: true, boundaryWalls: [] }; }
+// 红色箭头（单向墙）
+function GW(walls) { return { ...BASE, terrain: TerrainType.GROUND, material: null,  isBuildingSite: false, boundaryWalls: walls || [] }; }
+
+// 高台：将格子 elevation 设为 1
+function EL(cell) { cell.elevation = 1; return cell; }
+// 梯子：在格子指定方向添加梯子（面朝该方向可使用攀爬卡）
+function LD(cell, ...dirs) { cell.ladderDirections = dirs; return cell; }
 
 const PRESET_MAPS = [
   // ===== 入门：3×3 学习采集 =====
@@ -114,39 +122,28 @@ const PRESET_MAPS = [
     ],
   },
 
-  // ===== 教学：5×5 双层攀爬 =====
+  // ===== 教学：5×5 高台攀爬 =====
   {
     id: 'tutorial-climb',
-    name: '教学 - 双层攀爬',
+    name: '教学 - 高台攀爬',
     width: 5,
     height: 5,
     initialEnergy: 24,
     startPosition: { x: 0, y: 4 },
     startDirection: Direction.UP,
     grid: [
-      [G(), G(), G(), G(), G()],
-      [G(), G(), G(), G(), G()],
-      [G(), G(), C(), G(), G()],
-      [G(), G(), G(), W(), G()],
-      [S(), G(), G(), G(), G()],
+      [G(),        LD(EL(BP()), Direction.DOWN),  G(),    G(),    G()],  // (1,0)高台+建造点,梯子↓
+      [G(),        LD(G(), Direction.UP),          G(),    G(),    G()],  // (1,1)梯子↑通往高台
+      [G(),        G(),                            G(),    G(),    G()],
+      [G(),        G(),                            G(),    W(),    G()],  // (3,3)木材
+      [S(),        G(),                            G(),    G(),    G()],  // (0,4)钢材+起点
     ],
-    isDoubleLayer: true,
-    upperGrid: [
-      [G(), BP(), G(), G(), G()],
-      [G(), G(), G(), G(), G()],
-      [G(), G(), C(), G(), G()],
-      [G(), G(), G(), G(), G()],
-      [G(), G(), G(), G(), G()],
-    ],
-    climbConnections: [
-      { lower: {x:2,y:2}, upper: {x:2,y:2} },
-    ],
-    description: '🪜攀爬点连接上下两层！在下层采集材料→走到梯子处→动作卡爬到上层→去建造点。两层独立，注意规划！',
+    description: '🧗高台攀爬！地面采集材料→走到梯子前→使用攀爬卡上高台→建造。梯子在(1,1)朝↑和(1,0)朝↓。',
     hints: [
-      '下层：起点(0,4)有钢材，木材在(3,3)',
-      '上层：建造点(1,0)，必须通过攀爬点(2,2)上来',
-      '攀爬点🧗在上下层同一位置(2,2)',
-      '路线：下层采钢→采木→走到(2,2)→动作(爬梯)→上层前进到(1,0)→建造',
+      '钢材在起点(0,4)，木材在(3,3)，高台建造点在(1,0)',
+      '必须先采集地面材料，再攀爬梯子到高台',
+      '路线：起点采钢→到(3,3)采木→到(1,1)面朝↑→攀爬→前进到(1,0)→建造巡驿站',
+      '注意：不同高度的格子无法步行通过，必须用攀爬卡切换高度',
     ],
   },
 
@@ -228,41 +225,29 @@ const PRESET_MAPS = [
     ],
   },
 
-  // ===== 进阶2：5×4 双层地图 + 红色箭头墙 + 禁止格 =====
+  // ===== 进阶2：5×4 高台+红墙+禁止格 =====
   {
     id: 'double-layer',
-    name: '进阶 - 双层穿梭',
+    name: '进阶 - 高台穿越',
     width: 5,
     height: 4,
-    initialEnergy: 26,
+    initialEnergy: 24,
     startPosition: { x: 0, y: 3 },
     startDirection: Direction.UP,
-    // 下层地图
     grid: [
-      [G(),  GW([Direction.UP]), C(),  G(),  G()],
-      [G(),  O(),  G(),  F(),  G()],
-      [G(),  G(),  G(),  O(),  G()],
-      [G(),  C(),  GW([Direction.RIGHT]), G(), G()],
+      // 高台(e1)在右上角，梯子连接(3,1)↔(3,0)
+      [G(),                  GW([Direction.UP]), G(),                      LD(EL(BP()), Direction.DOWN), EL(G())],  // (3,0)高台建造点+↓梯子, (4,0)高台空地
+      [G(),                  O(),                G(),                      LD(G(), Direction.UP),        F()],      // (3,1)地面↑梯子, (4,1)禁止格
+      [G(),                  G(),                G(),                      O(),                          G()],
+      [S(),                  G(),                GW([Direction.RIGHT]),    W(),                          G()],      // (0,3)钢材, (3,3)木材, (2,3)红墙
     ],
-    // 双层配置
-    isDoubleLayer: true,
-    upperGrid: [
-      [G(),  G(),  C(),  G(),  BP()],
-      [G(),  GW([Direction.LEFT]), O(), F(), G()],
-      [G(),  W(),  G(),  G(), O()],
-      [G(),  C(),  G(),  G(), G()],
-    ],
-    climbConnections: [
-      { lower: {x:2,y:0}, upper: {x:2,y:0} },
-      { lower: {x:1,y:3}, upper: {x:1,y:3} },
-    ],
-    description: '双层地图！🪨障碍/🔴红墙/🚫禁止格—前进撞上立即终止任务。红墙可跳跃翻越，禁止格必须跳过(2能量)。动作卡在🪜攀爬点切换层级。',
+    description: '🧗高台+红墙+禁止格！地面采材料→跳跃翻墙→梯子前攀爬→高台建造。一格内同时有高台、红墙、障碍和禁止格，综合练习！',
     hints: [
-      '下层起点(0,3)↑，上层有木材(1,2)和建造点(4,0)',
-      '🪨障碍 = 前进/跳跃碰到→任务立即终止，只能绕行',
-      '🔴红色墙 = 前进撞上→任务终止，必须跳跃翻越',
-      '🚫红X = 前进撞上→任务终止，跳跃跨过（消耗2能量）',
-      '🪜攀爬点 = 动作卡切换上下层',
+      '钢材在起点(0,3)，木材在(3,3)，高台建造点在(3,0)',
+      '红墙在(2,3)右侧→走到(2,3)面朝→用跳跃卡翻越到(3,3)采木',
+      '采完木→走到(3,1)面朝↑→用攀爬卡上高台→前进到(3,0)→动作卡建造巡驿站',
+      '障碍(1,1)(3,2)只能绕行，禁止格(4,1)必须跳跃跨过或绕行',
+      '不同高度格子无法步行通过，必须用攀爬卡！',
     ],
   },
 

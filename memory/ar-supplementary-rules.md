@@ -57,12 +57,17 @@ metadata:
 
 1. **红色箭头**需要记录在格子的哪个边界（上/下/左/右），建模为 `CellData.boundaryWalls: Direction[]`
 2. **红色禁止**建模为新地形类型 `TerrainType.FORBIDDEN`
-3. **双层地图**需要 `MapDefinition` 包含 `upperLayer` 和 `lowerLayer` 两个 grid
-4. **攀爬点**建模为 `CellData.isClimbPoint: boolean`，上下层对应坐标均有攀爬点
-5. 跳跃逻辑需要检测目标格类型：
+3. **高台（elevation）** 替代旧的双层grid架构：
+   - 单层grid，每个cell有 `elevation: 0|1`（默认0），高台格子 `elevation: 1`
+   - 格子 `ladderDirections: Direction[]` 指定梯子所在边
+   - 引擎不再有 `getActiveGrid`/`getInactiveGrid`，始终操作单grid
+   - 机器人有 `robot.elevation`，只能步行到同elevation的格子
+   - 攀爬卡：面朝梯子方向 → 切换elevation（不移动）
+4. 跳跃逻辑需要检测目标格类型：
    - 如果是红色禁止格 → 再跳1格（共2格），消耗2能量
    - 如果是红色箭头边界 → 允许跳跃通过，消耗1能量
+   - 跳跃不能跨elevation
 
-**Why:** 这是从实际比赛规则中补充的进阶机制，学生需要练习处理双层地图和更复杂的跳跃判断。
+**Why:** v2架构简化——用elevation+z轴替代双层grid，单屏展示，梯子是连接不同高度区域的边界标记。
 
-**How to apply:** 后续升级练习工具时，需要扩展 MapDefinition、CellData 类型，修改 simulation.ts 的 JUMP/ACTION 逻辑，并增加双层地图的渲染和切换。
+**How to apply:** MapDefinition 不再需要 `isDoubleLayer`/`upperGrid`/`climbConnections`。高台地图使用 `EL()` 和 `LD()` 辅助函数标记 elevation 和梯子。

@@ -113,41 +113,33 @@ body {
   aspect-ratio: auto;
   margin: 0 auto;
 }
-.grid-wrapper.dual {
-  max-width: 800px;
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
+/* 高台格子 (elevation=1) — 浮起阴影效果 */
+.grid-cell.elevated {
+  background: #f5f0e8 !important;
+  box-shadow:
+    0 4px 12px rgba(0,0,0,0.25),
+    inset 0 1px 0 rgba(255,255,255,0.6);
+  transform: translateY(-3px);
+  z-index: 5;
+  border-color: #c8b89a;
 }
-.grid-wrapper.dual .grid-layer-wrap {
-  flex: 1;
-  min-width: 0;
+.grid-cell.elevated.building-site {
+  background: #e8e0d0 !important;
+  box-shadow:
+    0 4px 12px rgba(0,0,0,0.25),
+    inset 0 1px 0 rgba(255,255,255,0.6);
 }
-.grid-layer-label {
-  text-align: center;
-  font-weight: 700;
-  font-size: 0.9rem;
-  margin-bottom: 6px;
-  color: #555;
+.grid-cell.elevated.built {
+  background: #d4e8d0 !important;
 }
-.grid-layer-label .active-dot {
-  display: inline-block;
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  background: #4caf50;
-  margin-right: 4px;
-  animation: pulse 1s infinite;
-}
-.grid-layer-label .inactive-dot {
-  display: inline-block;
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  background: #ccc;
-  margin-right: 4px;
-}
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+/* 梯子图标（格子边缘） */
+.ladder-marker {
+  position: absolute; z-index: 10; pointer-events: none;
+  font-size: 0.55em;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4));
+  background: rgba(255,255,255,0.7);
+  border-radius: 3px;
+  padding: 0 1px;
 }
 .grid-map {
   display: grid;
@@ -590,7 +582,6 @@ body {
       <!-- 顶部状态栏 -->
       <div class="status-bar" id="statusBar">
         <span style="font-weight:700;">🗺️ <span id="mapName"></span></span>
-        <span id="layerIndicator" style="display:none;font-size:0.8rem;color:#4caf50;"></span>
         <div class="stat-item energy">⚡<span id="energyVal">--</span></div>
         <div class="energy-bar-mini"><div class="energy-bar-mini-inner" id="energyBar" style="width:100%"></div></div>
         <div class="stat-item wood">🪵<span id="woodVal">0</span></div>
@@ -611,15 +602,7 @@ body {
       <!-- 中间：网格地图 -->
       <div class="grid-section" id="gridSection">
         <div class="grid-wrapper" id="gridWrapper">
-          <div class="grid-layer-wrap" id="lowerLayerWrap" style="display:none;">
-            <div class="grid-layer-label" id="lowerLayerLabel"><span class="active-dot"></span>下层</div>
-            <div class="grid-map" id="gridMapLower"></div>
-          </div>
-          <div class="grid-layer-wrap" id="upperLayerWrap" style="display:none;">
-            <div class="grid-layer-label" id="upperLayerLabel"><span class="inactive-dot"></span>上层</div>
-            <div class="grid-map" id="gridMapUpper"></div>
-          </div>
-          <div class="grid-map" id="gridMap" style="display:none;"></div>
+          <div class="grid-map" id="gridMap"></div>
         </div>
       </div>
 
@@ -693,7 +676,6 @@ const state = {
   autoTimer: null,
   pendingBuilding: null,
   executedIndex: -1,
-  currentLayer: 'lower',  // 双层地图当前所在层
   loopStack: [],          // 循环栈: [{loopMarkerIndex, count, remainingIterations}]
   editingLoopIndex: -1,   // 当前正在编辑的LOOP索引(-1=顶层)，新卡牌将插入此循环体内
 };
@@ -716,7 +698,6 @@ function resetExecutionState() {
   state.pendingBuilding = null;
   state.loopStack = [];
   state.editingLoopIndex = -1;
-  state.currentLayer = 'lower';
 }
 
 // --- 完成循环编辑（点击END_LOOP后调用） ---
@@ -869,16 +850,12 @@ function goHome() {
   state.loopStack = [];
   state.editingLoopIndex = -1;
   state.pendingBuilding = null;
-  state.currentLayer = 'lower';
-  // 重置为单层布局
+  // 重置布局
   document.getElementById('gridMap').style.display = 'grid';
-  document.getElementById('lowerLayerWrap').style.display = 'none';
-  document.getElementById('upperLayerWrap').style.display = 'none';
   document.getElementById('gridWrapper').className = 'grid-wrapper';
   document.getElementById('gridSection').style.maxWidth = '';
   document.getElementById('gridWrapper').style.maxWidth = '';
   document.getElementById('hintsPanel').style.maxWidth = '540px';
-  document.getElementById('layerIndicator').style.display = 'none';
   document.getElementById('homePage').classList.add('active');
   document.getElementById('practicePage').classList.remove('active');
 }
@@ -898,36 +875,24 @@ function loadMap(id) {
   state.pendingBuilding = null;
   state.loopStack = [];
   state.editingLoopIndex = -1;
-  state.currentLayer = 'lower';
 
   document.getElementById('homePage').classList.remove('active');
   document.getElementById('practicePage').classList.add('active');
   document.getElementById('mapName').textContent = `- ${map.name}`;
 
-  // 双层地图布局
-  const isDual = map.isDoubleLayer;
-  document.getElementById('gridMap').style.display = isDual ? 'none' : 'grid';
-  document.getElementById('lowerLayerWrap').style.display = isDual ? 'block' : 'none';
-  document.getElementById('upperLayerWrap').style.display = isDual ? 'block' : 'none';
-  document.getElementById('gridWrapper').className = 'grid-wrapper' + (isDual ? ' dual' : '');
-  document.getElementById('layerIndicator').style.display = isDual ? 'inline' : 'none';
+  // 单grid显示
+  document.getElementById('gridMap').style.display = 'grid';
+  document.getElementById('gridWrapper').className = 'grid-wrapper';
 
-  // 动态调整网格区域宽度：确保每个格子至少 36px，防止大地图溢出黑框
-  if (isDual) {
-    document.getElementById('gridSection').style.maxWidth = '850px';
-    document.getElementById('gridWrapper').style.maxWidth = '800px';
-    document.getElementById('hintsPanel').style.maxWidth = '800px';
-    map._cellPx = 36;  // 双层地图格子较小
-  } else {
-    const minCellPx = 36;
-    const gridPx = map.width * minCellPx;
-    const wrapperW = Math.min(1000, Math.max(480, gridPx + 24));
-    const sectionW = wrapperW + 60;
-    document.getElementById('gridSection').style.maxWidth = sectionW + 'px';
-    document.getElementById('gridWrapper').style.maxWidth = wrapperW + 'px';
-    document.getElementById('hintsPanel').style.maxWidth = sectionW + 'px';
-    map._cellPx = Math.max(minCellPx, wrapperW / map.width);
-  }
+  // 动态调整网格区域宽度：确保每个格子至少 36px
+  const minCellPx = 36;
+  const gridPx = map.width * minCellPx;
+  const wrapperW = Math.min(1000, Math.max(480, gridPx + 24));
+  const sectionW = wrapperW + 60;
+  document.getElementById('gridSection').style.maxWidth = sectionW + 'px';
+  document.getElementById('gridWrapper').style.maxWidth = wrapperW + 'px';
+  document.getElementById('hintsPanel').style.maxWidth = sectionW + 'px';
+  map._cellPx = Math.max(minCellPx, wrapperW / map.width);
 
   renderAll();
   updateControls();
@@ -935,10 +900,6 @@ function loadMap(id) {
 
 // --- 渲染全部 ---
 function renderAll() {
-  // 同步层级状态
-  if (state.currentSnapshot) {
-    state.currentLayer = state.currentSnapshot.currentLayer || 'lower';
-  }
   renderGrid();
   renderStatus();
   renderCardDeck();
@@ -952,32 +913,22 @@ function renderGrid() {
   const map = state.currentMap;
   if (!snap || !map) return;
 
-  // 单层或双层
-  if (map.isDoubleLayer) {
-    const isLower = snap.currentLayer === 'lower';
-    renderOneGrid('gridMapLower', map, snap.gridSnapshot, map, isLower ? snap.robot : null, isLower);
-    renderOneGrid('gridMapUpper', map, snap.upperGridSnapshot, map, !isLower ? snap.robot : null, !isLower);
-    // 更新层级指示器
-    const ind = document.getElementById('layerIndicator');
-    ind.textContent = isLower ? '(当前: 下层)' : '(当前: 上层)';
-    document.getElementById('lowerLayerLabel').innerHTML = (isLower ? '<span class="active-dot"></span>' : '<span class="inactive-dot"></span>') + '下层';
-    document.getElementById('upperLayerLabel').innerHTML = (!isLower ? '<span class="active-dot"></span>' : '<span class="inactive-dot"></span>') + '上层';
-  } else {
-    renderOneGrid('gridMap', map, snap.gridSnapshot, map, snap.robot, true);
-  }
+  renderOneGrid('gridMap', map, snap.gridSnapshot, map, snap.robot);
 }
 
-function renderOneGrid(containerId, map, grid, refMap, robot, isActive) {
+function renderOneGrid(containerId, map, grid, refMap, robot) {
   const gridEl = document.getElementById(containerId);
   if (!gridEl) return;
   gridEl.style.aspectRatio = `${map.width} / ${map.height}`;
   gridEl.style.gridTemplateColumns = `repeat(${map.width}, 1fr)`;
   gridEl.style.gridTemplateRows = `repeat(${map.height}, 1fr)`;
-  gridEl.style.opacity = isActive ? '1' : '0.6';
   // 根据地图大小动态调整格子字号，防止大地图内容溢出
   const cellPx = map._cellPx || (480 / map.width);
   gridEl.style.fontSize = Math.max(10, Math.min(26, cellPx * 0.42)) + 'px';
   gridEl.innerHTML = '';
+
+  // 收集有梯子的边（ladderDirections）→ 在边上渲染梯子图标
+  const ladderEdges = {}; // key: "x,y-dir", value: true
 
   // 渲染格子
   for (let y = 0; y < map.height; y++) {
@@ -988,20 +939,24 @@ function renderOneGrid(containerId, map, grid, refMap, robot, isActive) {
       let icon = '';
       let cls = 'ground';
 
+      // elevation 视觉效果
+      const cellElevation = cell.elevation || 0;
+      if (cellElevation === 1) cls += ' elevated';
+
       if (cell.terrain === TerrainType.OBSTACLE) {
-        cls = 'obstacle';
+        cls = cellElevation === 1 ? 'obstacle elevated' : 'obstacle';
         icon = '🪨';
       } else if (cell.terrain === TerrainType.FORBIDDEN) {
-        cls = 'forbidden';
+        cls = cellElevation === 1 ? 'forbidden elevated' : 'forbidden';
       } else {
         if (cell.buildingBuilt) {
-          cls = 'building-site built';
+          cls += ' building-site built';
           icon = BUILDING_DEFS[cell.buildingBuilt].icon;
         } else if (cell.isBuildingSite) {
-          cls = 'building-site';
+          cls += ' building-site';
           icon = cell.buildingSiteType ? BUILDING_DEFS[cell.buildingSiteType].icon : '🏗️';
         } else if (cell.material) {
-          cls = 'has-material';
+          cls += ' has-material';
           if (cell.collected) cls += ' collected';
           icon = cell.material === MaterialType.WOOD ? '🪵' : '⚙️';
           if (cell.collected) icon = '✅';
@@ -1026,19 +981,20 @@ function renderOneGrid(containerId, map, grid, refMap, robot, isActive) {
         div.innerHTML += '<div class="forbidden-overlay"></div>';
       }
 
-      // 攀爬点徽章
-      if (cell.isClimbPoint && cell.terrain !== TerrainType.FORBIDDEN) {
-        div.innerHTML += '<span class="climb-badge">🪜</span>';
+      // 记录梯子边
+      if (cell.ladderDirections) {
+        for (const d of cell.ladderDirections) {
+          ladderEdges[`${x},${y}-${d}`] = true;
+        }
       }
 
       // 起始位置标记
-      if (isActive && x === refMap.startPosition.x && y === refMap.startPosition.y) {
+      if (x === refMap.startPosition.x && y === refMap.startPosition.y) {
         div.innerHTML += '<span class="cell-marker">🚩</span>';
       }
 
-      // 红色单向墙：本格子的 + 邻居格子的反向墙
+      // 红色单向墙
       const wallsToRender = new Set(cell.boundaryWalls || []);
-      // 检查四个方向的邻居：如果邻居有墙朝向本格，本格对应方向也画墙
       const neighborChecks = [
         { dx: 0, dy: -1, dir: Direction.UP,    opp: Direction.DOWN },
         { dx: 1, dy: 0,  dir: Direction.RIGHT, opp: Direction.LEFT },
@@ -1065,8 +1021,31 @@ function renderOneGrid(containerId, map, grid, refMap, robot, isActive) {
     }
   }
 
-  // 机器人（仅活跃层）
-  if (robot && isActive) {
+  // 渲染梯子图标（在格子的边上）
+  for (const key of Object.keys(ladderEdges)) {
+    const [coord, dirStr] = key.split('-');
+    const [lx, ly] = coord.split(',').map(Number);
+    const ld = parseInt(dirStr);
+    const ladder = document.createElement('div');
+    ladder.className = 'ladder-marker';
+    // 定位在格子的边上
+    if (ld === Direction.UP) {
+      ladder.style.cssText = `top:0;left:50%;transform:translate(-50%,-50%);`;
+    } else if (ld === Direction.DOWN) {
+      ladder.style.cssText = `bottom:0;left:50%;transform:translate(-50%,50%);`;
+    } else if (ld === Direction.RIGHT) {
+      ladder.style.cssText = `right:0;top:50%;transform:translate(50%,-50%);`;
+    } else if (ld === Direction.LEFT) {
+      ladder.style.cssText = `left:0;top:50%;transform:translate(-50%,-50%);`;
+    }
+    ladder.textContent = '🪜';
+    // 找到对应格子
+    const targetCell = gridEl.children[ly * map.width + lx];
+    if (targetCell) targetCell.appendChild(ladder);
+  }
+
+  // 机器人
+  if (robot) {
     renderRobot(gridEl, robot, map.width);
   }
 }
@@ -1081,13 +1060,10 @@ function renderRobot(gridEl, robot, mapWidth) {
   const cx = cellSize / 2;
   const cy = cellSize / 2;
 
+  // elevation 偏移：高台机器人向上浮起
+  const elevOffset = (robot.elevation || 0) * cellSize * 0.35;
+
   let bx, by;
-  switch (robot.direction) {
-    case Direction.UP:    bx = cx; by = margin + R; break;
-    case Direction.RIGHT: bx = cellSize - margin - R; by = cy; break;
-    case Direction.DOWN:  bx = cx; by = cellSize - margin - R; break;
-    case Direction.LEFT:  bx = margin + R; by = cy; break;
-  }
 
   let noseDir, noseLeft, noseTop, noseBorderW;
   const hw = noseW / 2;
@@ -1110,7 +1086,8 @@ function renderRobot(gridEl, robot, mapWidth) {
   robotEl.className = 'robot-sprite no-anim';
   robotEl.id = 'robotEl';
   robotEl.style.left = (robot.position.x * cellSize) + 'px';
-  robotEl.style.top = (robot.position.y * cellSize) + 'px';
+  robotEl.style.top = (robot.position.y * cellSize - elevOffset) + 'px';
+  robotEl.style.zIndex = (robot.elevation || 0) === 1 ? '20' : '6';
   robotEl.style.fontSize = (R * 0.9) + 'px';
   robotEl.innerHTML =
     `<div class="robot-body" style="
@@ -1492,7 +1469,6 @@ function onReset() {
   state.pendingBuilding = null;
   state.loopStack = [];
   state.editingLoopIndex = -1;
-  state.currentLayer = 'lower';
   hideModal();
   renderAll();
   updateControls();
@@ -1589,7 +1565,6 @@ function doStepRaw(index) {
     state.executedIndex = index;
     state.snapshots.push(next);
     state.currentSnapshot = next;
-    state.currentLayer = next.currentLayer || 'lower';
     renderAll();
     renderProgram();
     return;
@@ -1642,9 +1617,8 @@ function doStepRaw(index) {
     return;
   }
 
-  if (log.needsLayerSwitch) {
-    showToast('🔀 ' + log.message);
-    state.currentLayer = next.currentLayer;
+  if (log.needsElevationChange) {
+    showToast('🧗 ' + log.message);
     renderAll();
     renderProgram();
     return;

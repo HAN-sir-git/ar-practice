@@ -1,5 +1,6 @@
 /**
  * AR编程赛 - 模拟引擎（纯函数，无副作用）
+ * v2: 单grid + elevation 模型，移除双层grid架构
  */
 
 // --- 辅助函数 ---
@@ -7,17 +8,18 @@
 function cloneGrid(grid) {
   return grid.map(row => row.map(cell => ({
     ...cell,
-    buildingBuilt: cell.buildingBuilt,
-    buildingSiteType: cell.buildingSiteType,
     boundaryWalls: [...(cell.boundaryWalls||[])],
+    ladderDirections: [...(cell.ladderDirections||[])],
   })));
 }
 
 function createInitialSnapshot(map) {
+  const robotElevation = map.grid[map.startPosition.y][map.startPosition.x].elevation || 0;
   const snap = {
     robot: {
       position: { ...map.startPosition },
       direction: map.startDirection,
+      elevation: robotElevation,
     },
     energy: map.initialEnergy,
     wood: 0,
@@ -26,10 +28,6 @@ function createInitialSnapshot(map) {
     gridSnapshot: cloneGrid(map.grid),
     cardIndex: 0,
     buildingsBuilt: [],
-    // 双层地图
-    isDoubleLayer: !!map.isDoubleLayer,
-    currentLayer: 'lower',
-    upperGridSnapshot: map.isDoubleLayer ? cloneGrid(map.upperGrid) : null,
   };
   return snap;
 }
@@ -53,14 +51,9 @@ function hasWallBlocking(grid, pos, dir) {
   return cell.boundaryWalls && cell.boundaryWalls.includes(dir);
 }
 
-// 获取活跃层的grid
-function getActiveGrid(snap) {
-  return snap.currentLayer === 'lower' ? snap.gridSnapshot : snap.upperGridSnapshot;
-}
-
-// 获取非活跃层的grid
-function getInactiveGrid(snap) {
-  return snap.currentLayer === 'lower' ? snap.upperGridSnapshot : snap.gridSnapshot;
+// 检查格子是否有指定方向的梯子（用于跨elevation）
+function hasLadder(cell, dir) {
+  return cell.ladderDirections && cell.ladderDirections.includes(dir);
 }
 
 // --- 核心执行函数 ---
@@ -79,11 +72,12 @@ function executeCard(snap, cardItem) {
     message: '',
   };
 
-  // 深拷贝 snapshot（含双层）
+  // 深拷贝 snapshot
   const next = {
     robot: {
       position: { ...snap.robot.position },
       direction: snap.robot.direction,
+      elevation: snap.robot.elevation,
     },
     energy: snap.energy,
     wood: snap.wood,
@@ -92,13 +86,10 @@ function executeCard(snap, cardItem) {
     gridSnapshot: cloneGrid(snap.gridSnapshot),
     cardIndex: snap.cardIndex + 1,
     buildingsBuilt: [...snap.buildingsBuilt],
-    isDoubleLayer: snap.isDoubleLayer,
-    currentLayer: snap.currentLayer,
-    upperGridSnapshot: snap.upperGridSnapshot ? cloneGrid(snap.upperGridSnapshot) : null,
   };
 
   const robot = next.robot;
-  const grid = getActiveGrid(next);
+  const grid = next.gridSnapshot;
 
   switch (cardType) {
     case CardType.FORWARD: {
@@ -107,7 +98,7 @@ function executeCard(snap, cardItem) {
       if (curCell.boundaryWalls && curCell.boundaryWalls.includes(robot.direction)) {
         log.success = false;
         log.errorMessage = '前方有红色单向墙，无法步行通过！请使用跳跃卡翻越。';
-        next.energy -= 1;  // 错误操作仍消耗能量
+        next.energy -= 1;
         break;
       }
 
@@ -119,6 +110,18 @@ function executeCard(snap, cardItem) {
         break;
       }
       const cell = grid[target.y][target.x];
+
+      // 检查目标格子elevation是否匹配（不同高度无法步行到达）
+      const targetElevation = cell.elevation || 0;
+      if (targetElevation !== robot.elevation) {
+        log.success = false;
+        log.errorMessage = targetElevation > robot.elevation
+          ? '前方是高台，无法步行！请使用攀爬卡。'
+          : '前方是低地，无法步行！请使用攀爬卡。';
+        next.energy -= 1;
+        break;
+      }
+
       if (!isPassable(cell)) {
         log.success = false;
         log.errorMessage = cell.terrain === TerrainType.FORBIDDEN
@@ -173,6 +176,13 @@ function executeCard(snap, cardItem) {
           next.energy -= 1;
           break;
         }
+        // 翻越墙壁不能改变elevation
+        if ((targetCell.elevation || 0) !== robot.elevation) {
+          log.success = false;
+          log.errorMessage = '墙壁后方高度不同，无法翻越！请使用攀爬卡。';
+          next.energy -= 1;
+          break;
+        }
         robot.position = target;
         next.energy -= 1;
         log.message = `翻越红色墙进入(${target.x},${target.y})`;
@@ -192,6 +202,20 @@ function executeCard(snap, cardItem) {
 
       const midCell = isInBounds(mid, grid) ? grid[mid.y][mid.x] : null;
       const targetCell = grid[target.y][target.x];
+
+      // 跳跃不能改变elevation（中间格和落点必须同高度）
+      if (midCell && (midCell.elevation || 0) !== robot.elevation) {
+        log.success = false;
+        log.errorMessage = '跳跃路径上高度变化，无法跳跃！';
+        next.energy -= 1;
+        break;
+      }
+      if ((targetCell.elevation || 0) !== robot.elevation) {
+        log.success = false;
+        log.errorMessage = '跳跃落点高度不同，无法跳跃！';
+        next.energy -= 1;
+        break;
+      }
 
       // 障碍物阻挡跳跃
       if (midCell && midCell.terrain === TerrainType.OBSTACLE) {
@@ -219,30 +243,49 @@ function executeCard(snap, cardItem) {
     }
 
     case CardType.CLIMB: {
-      const cell = grid[robot.position.y][robot.position.x];
+      const curCell = grid[robot.position.y][robot.position.x];
 
-      if (!next.isDoubleLayer) {
+      // 检查当前格子朝面朝方向是否有梯子
+      if (!hasLadder(curCell, robot.direction)) {
         next.energy -= 1;
-        log.message = '当前不是双层地图，无法攀爬';
+        log.message = '此处没有梯子，无法攀爬';
         break;
       }
 
-      if (!cell.isClimbPoint) {
+      // 获取梯子对面的格子，确定目标高度
+      const target = getForwardPosition(robot.position, robot.direction);
+      if (!isInBounds(target, grid)) {
         next.energy -= 1;
-        log.message = '此处没有攀爬点，无法攀爬';
+        log.message = '梯子超出地图边界';
+        break;
+      }
+      const targetCell = grid[target.y][target.x];
+      const targetElevation = targetCell.elevation || 0;
+
+      if (targetElevation === robot.elevation) {
+        next.energy -= 1;
+        log.message = '梯子两端高度相同，无需攀爬';
         break;
       }
 
-      next.currentLayer = next.currentLayer === 'lower' ? 'upper' : 'lower';
       next.energy -= 1;
-      const layerName = next.currentLayer === 'lower' ? '下层' : '上层';
-      log.message = `攀爬到${layerName}！现在在(${robot.position.x},${robot.position.y})`;
-      log.needsLayerSwitch = true;
+      robot.elevation = targetElevation;
+      const levelName = targetElevation === 1 ? '高台' : '地面';
+      log.message = `攀爬梯子到达${levelName}！现在在(${robot.position.x},${robot.position.y})，高度${targetElevation}`;
+      log.needsElevationChange = true;
       break;
     }
 
     case CardType.ACTION: {
       const cell = grid[robot.position.y][robot.position.x];
+
+      // 机器人elevation必须匹配格子elevation才能交互
+      const cellElevation = cell.elevation || 0;
+      if (cellElevation !== robot.elevation) {
+        next.energy -= 1;
+        log.message = '高度不同，无法操作此处';
+        break;
+      }
 
       // 采集材料
       if (cell.material && !cell.collected) {
@@ -337,20 +380,17 @@ function applyBuilding(snap, buildingType) {
   const bdef = BUILDING_DEFS[buildingType];
   if (!bdef) return { success: false, error: '未知建筑类型' };
 
-  const grid = getActiveGrid(snap);
+  const grid = snap.gridSnapshot;
 
   const next = {
-    robot: { ...snap.robot, position: { ...snap.robot.position } },
+    robot: { ...snap.robot, position: { ...snap.robot.position }, elevation: snap.robot.elevation },
     energy: snap.energy,
     wood: snap.wood,
     steel: snap.steel,
     score: snap.score,
     gridSnapshot: cloneGrid(snap.gridSnapshot),
-    upperGridSnapshot: snap.upperGridSnapshot ? cloneGrid(snap.upperGridSnapshot) : null,
     cardIndex: snap.cardIndex,
     buildingsBuilt: [...snap.buildingsBuilt],
-    isDoubleLayer: snap.isDoubleLayer,
-    currentLayer: snap.currentLayer,
   };
 
   if (next.wood < bdef.cost.wood || next.steel < bdef.cost.steel) {
@@ -368,8 +408,7 @@ function applyBuilding(snap, buildingType) {
   next.score += bdef.score;
 
   const pos = next.robot.position;
-  const activeGrid = getActiveGrid(next);
-  activeGrid[pos.y][pos.x].buildingBuilt = buildingType;
+  next.gridSnapshot[pos.y][pos.x].buildingBuilt = buildingType;
   next.buildingsBuilt.push({ type: buildingType, position: { ...pos } });
 
   return { success: true, snapshot: next };
