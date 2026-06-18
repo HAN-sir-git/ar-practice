@@ -297,24 +297,42 @@ body {
 .robot-sprite.animating { transition: left 0.4s ease, top 0.4s ease, transform 0.3s ease; }
 .robot-sprite.no-anim { transition: none; }
 
-/* 3D 站立机器人 */
-.robot-body-3d {
+/* 3D 锥形机器人 */
+.robot-3d-body {
   position: absolute;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff, #e0e0e0 40%, #b0b0b0);
-  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
-  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 38% 32%, #fff 0%, #e8e8e8 15%, #c0c0c0 45%, #888 100%);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.35);
   z-index: 2;
+  pointer-events: none;
 }
-.robot-dir-3d {
+/* 锥尖 — CSS三角形（四个方向），从身体边缘伸出 */
+.robot-cone {
   position: absolute;
   z-index: 3;
-  font-size: 1.2em;
-  left: 50%; top: 50%;
-  transform: translate(-50%, -50%);
-  filter: drop-shadow(0 0 3px rgba(255,255,0,0.8)) drop-shadow(0 2px 2px rgba(0,0,0,0.5));
   pointer-events: none;
-  line-height: 1;
+  width: 0; height: 0;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.4));
+}
+.robot-cone.dir-up {
+  border-left: solid transparent;
+  border-right: solid transparent;
+  border-bottom: solid #ff6d00;
+}
+.robot-cone.dir-right {
+  border-top: solid transparent;
+  border-bottom: solid transparent;
+  border-left: solid #ff6d00;
+}
+.robot-cone.dir-down {
+  border-left: solid transparent;
+  border-right: solid transparent;
+  border-top: solid #ff6d00;
+}
+.robot-cone.dir-left {
+  border-top: solid transparent;
+  border-bottom: solid transparent;
+  border-right: solid #ff6d00;
 }
 
 /* ===== 状态面板 ===== */
@@ -1144,18 +1162,6 @@ function renderRobot(gridEl, robot, mapWidth) {
     robotTransform += ' rotateX(-55deg)';
   }
 
-  // 方向指示：3D模式用大箭头叠加在身体上，平面模式用CSS三角形鼻子
-  let dirIndicator = '';
-  if (has3D) {
-    // 3D模式：身体居中，叠加彩色方向箭头
-    const arrowMap = {
-      [Direction.UP]:    '⬆',
-      [Direction.RIGHT]: '➡',
-      [Direction.DOWN]:  '⬇',
-      [Direction.LEFT]:  '⬅',
-    };
-    dirIndicator = `<div class="robot-dir-3d">${arrowMap[robot.direction]}</div>`;
-  }
 
   const robotEl = document.createElement('div');
   robotEl.className = 'robot-sprite no-anim';
@@ -1171,13 +1177,51 @@ function renderRobot(gridEl, robot, mapWidth) {
   robotEl.style.fontSize = (R * 0.9) + 'px';
 
   if (has3D) {
-    // 3D 站立机器人（圆形身体 + 方向箭头）
+    // 3D锥形机器人：球体身体 + 锥尖指向面朝方向
+    const bodyW = cellSize * 0.28;
+    const coneW = bodyW * 0.55;
+    const coneH = bodyW * 0.7;
+    const bodyL = (cellSize - bodyW) / 2;
+    const bodyT = (cellSize - bodyW) / 2;
+
+    // 锥尖位置：从身体边缘向面朝方向延伸
+    let coneLeft, coneTop, coneDir;
+    const halfCW = coneW;
+    switch (robot.direction) {
+      case Direction.UP:
+        coneDir = 'dir-up';
+        coneLeft = bodyL + bodyW/2 - halfCW;
+        coneTop = bodyT - coneH + 2;
+        break;
+      case Direction.RIGHT:
+        coneDir = 'dir-right';
+        coneLeft = bodyL + bodyW - 2;
+        coneTop = bodyT + bodyW/2 - halfCW;
+        break;
+      case Direction.DOWN:
+        coneDir = 'dir-down';
+        coneLeft = bodyL + bodyW/2 - halfCW;
+        coneTop = bodyT + bodyW - 2;
+        break;
+      case Direction.LEFT:
+        coneDir = 'dir-left';
+        coneLeft = bodyL - coneH + 2;
+        coneTop = bodyT + bodyW/2 - halfCW;
+        break;
+    }
+
     robotEl.innerHTML =
-      `<div class="robot-body-3d" style="
-        width:${R*2}px; height:${R*2}px;
-        left:${bx - R}px; top:${by - R}px;
-        line-height:${R*2}px;
-      ">🤖</div>` + dirIndicator;
+      `<div class="robot-3d-body" style="
+        width:${bodyW}px; height:${bodyW}px;
+        left:${bodyL}px; top:${bodyT}px;
+      "></div>
+      <div class="robot-cone ${coneDir}" style="
+        left:${coneLeft}px; top:${coneTop}px;
+        ${robot.direction === Direction.UP ? `border-left-width:${coneW}px;border-right-width:${coneW}px;border-bottom-width:${coneH}px;` : ''}
+        ${robot.direction === Direction.RIGHT ? `border-top-width:${coneW}px;border-bottom-width:${coneW}px;border-left-width:${coneH}px;` : ''}
+        ${robot.direction === Direction.DOWN ? `border-left-width:${coneW}px;border-right-width:${coneW}px;border-top-width:${coneH}px;` : ''}
+        ${robot.direction === Direction.LEFT ? `border-top-width:${coneW}px;border-bottom-width:${coneW}px;border-right-width:${coneH}px;` : ''}
+      "></div>`;
   } else {
     // 平面机器人（身体 + CSS三角形鼻子）
     const noseW = R * 0.7;
