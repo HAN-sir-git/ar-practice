@@ -1136,11 +1136,12 @@ function renderRobot(gridEl, robot, mapWidth) {
   // 构建 robot transform
   let robotTransform = '';
   if (has3D) {
-    // 3D模式：站立于格子上，面向观众（counter-rotate 抵消网格倾斜）
-    robotTransform = 'rotateX(-55deg)';
+    // 3D模式：从脚底站立（transform-origin: bottom），面向观众
+    // translateZ 先把机器人升到高台面，再 rotateX 站立
     if ((robot.elevation || 0) > 0) {
-      robotTransform += ' translateZ(var(--elev-h, 80px))';
+      robotTransform = 'translateZ(var(--elev-h, 80px))';
     }
+    robotTransform += ' rotateX(-55deg)';
   }
 
   // 方向指示：3D模式用大箭头叠加在身体上，平面模式用CSS三角形鼻子
@@ -1161,9 +1162,12 @@ function renderRobot(gridEl, robot, mapWidth) {
   robotEl.id = 'robotEl';
   robotEl.style.left = (robot.position.x * cellSize) + 'px';
   robotEl.style.top = (robot.position.y * cellSize) + 'px';
+  robotEl.style.width = cellSize + 'px';
+  robotEl.style.height = cellSize + 'px';
   robotEl.style.zIndex = (robot.elevation || 0) === 1 ? '20' : '6';
   robotEl.style.transform = robotTransform;
   robotEl.style.transformStyle = 'preserve-3d';
+  robotEl.style.transformOrigin = '50% 100%';  // 从脚底旋转，不会沉入地板
   robotEl.style.fontSize = (R * 0.9) + 'px';
 
   if (has3D) {
