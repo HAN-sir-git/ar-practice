@@ -104,17 +104,15 @@ body {
 }
 .panel h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; color: #555; }
 
-/* ===== 3D 等距网格 ===== */
+/* ===== 网格地图（平面 / 3D等距） ===== */
 .grid-section {
-  perspective: 1400px;
-  perspective-origin: 50% 35%;
+  /* perspective 仅在 .iso-3d 模式下启用（JS控制） */
 }
 .grid-wrapper {
   position: relative;
   width: 100%;
   margin: 0 auto;
-  padding: 50px 30px;
-  /* 让旋转后的菱形网格有足够空间 */
+  padding: 12px;
   overflow: visible;
 }
 .grid-map {
@@ -124,35 +122,48 @@ body {
   border-radius: 8px;
   overflow: visible;
   position: relative;
-  /* 3D 等距变换：先缩放→旋转Z 45°→倾斜X 55° */
+}
+/* === 3D 等距模式（仅含高台的地图） === */
+.grid-section.iso-3d {
+  perspective: 1400px;
+  perspective-origin: 50% 35%;
+}
+.grid-wrapper.iso-3d {
+  padding: 50px 30px;
+}
+.grid-map.iso-3d {
   transform: rotateX(55deg) rotateZ(45deg) scale(0.75);
   transform-style: preserve-3d;
   transform-origin: center center;
-  /* 地板阴影 */
   box-shadow: 0 20px 40px rgba(0,0,0,0.3);
 }
-/* 高台格子 — 在Z轴上真正站起来 */
 .grid-cell.elevated {
-  transform: translateZ(24px);
   z-index: 5;
   background: #f5f0e8 !important;
   border-color: #c8b89a;
-  /* 底部阴影模拟高度+侧壁色块 */
-  box-shadow:
-    0 10px 0 0 #b8a890,
-    0 10px 20px rgba(0,0,0,0.25);
 }
-.grid-cell.elevated.building-site {
+/* 3D 模式下高台浮起（高度由 JS 通过 --elev-h 设定） */
+.grid-map.iso-3d .grid-cell.elevated {
+  transform: translateZ(var(--elev-h, 80px));
+  box-shadow:
+    0 calc(var(--elev-h, 80px) * 0.42) 0 0 #b8a890,
+    0 calc(var(--elev-h, 80px) * 0.42) 20px rgba(0,0,0,0.25);
+}
+.grid-map.iso-3d .grid-cell.elevated.building-site {
   background: #e8e0d0 !important;
   box-shadow:
-    0 10px 0 0 #a89880,
-    0 10px 20px rgba(0,0,0,0.25);
+    0 calc(var(--elev-h, 80px) * 0.42) 0 0 #a89880,
+    0 calc(var(--elev-h, 80px) * 0.42) 20px rgba(0,0,0,0.25);
 }
-.grid-cell.elevated.built {
+.grid-map.iso-3d .grid-cell.elevated.built {
   background: #d4e8d0 !important;
   box-shadow:
-    0 10px 0 0 #88a878,
-    0 10px 20px rgba(0,0,0,0.25);
+    0 calc(var(--elev-h, 80px) * 0.42) 0 0 #88a878,
+    0 calc(var(--elev-h, 80px) * 0.42) 20px rgba(0,0,0,0.25);
+}
+/* 平面模式下高台仅用暖色标记 */
+.grid-map:not(.iso-3d) .grid-cell.elevated {
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.5);
 }
 /* 梯子图标（格子边缘，3D空间内） */
 .ladder-marker {
@@ -285,6 +296,26 @@ body {
 }
 .robot-sprite.animating { transition: left 0.4s ease, top 0.4s ease, transform 0.3s ease; }
 .robot-sprite.no-anim { transition: none; }
+
+/* 3D 站立机器人 */
+.robot-body-3d {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, #e0e0e0 40%, #b0b0b0);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 2;
+}
+.robot-dir-3d {
+  position: absolute;
+  z-index: 3;
+  font-size: 1.2em;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 3px rgba(255,255,0,0.8)) drop-shadow(0 2px 2px rgba(0,0,0,0.5));
+  pointer-events: none;
+  line-height: 1;
+}
 
 /* ===== 状态面板 ===== */
 .status-grid {
@@ -866,7 +897,9 @@ function goHome() {
   state.pendingBuilding = null;
   // 重置布局
   document.getElementById('gridMap').style.display = 'grid';
+  document.getElementById('gridSection').className = 'grid-section';
   document.getElementById('gridWrapper').className = 'grid-wrapper';
+  document.getElementById('gridMap').className = 'grid-map';
   document.getElementById('gridSection').style.maxWidth = '';
   document.getElementById('gridWrapper').style.maxWidth = '';
   document.getElementById('hintsPanel').style.maxWidth = '540px';
@@ -894,20 +927,24 @@ function loadMap(id) {
   document.getElementById('practicePage').classList.add('active');
   document.getElementById('mapName').textContent = `- ${map.name}`;
 
-  // 单grid显示
-  document.getElementById('gridMap').style.display = 'grid';
-  document.getElementById('gridWrapper').className = 'grid-wrapper';
+  // 检测地图是否含高台(elevation>0)，决定是否启用3D等距视角
+  const hasElevation = map.grid.some(row => row.some(cell => (cell.elevation || 0) > 0));
+  map._hasElevation = hasElevation;
 
-  // 动态调整网格区域宽度：3D视角菱形需要更大空间
-  const minCellPx = 42;
+  document.getElementById('gridMap').style.display = 'grid';
+  document.getElementById('gridSection').className = hasElevation ? 'grid-section iso-3d' : 'grid-section';
+  document.getElementById('gridWrapper').className = hasElevation ? 'grid-wrapper iso-3d' : 'grid-wrapper';
+  document.getElementById('gridMap').className = hasElevation ? 'grid-map iso-3d' : 'grid-map';
+
+  // 动态调整网格区域宽度
+  const minCellPx = hasElevation ? 42 : 36;
   const gridPx = map.width * minCellPx;
-  // 3D菱形占用约1.4倍宽度，缩小至0.75倍 → 实际需要约1.05倍
-  const wrapperW = Math.min(1100, Math.max(540, gridPx + 50));
+  const wrapperW = Math.min(hasElevation ? 1100 : 1000, Math.max(hasElevation ? 540 : 480, gridPx + (hasElevation ? 50 : 24)));
   const sectionW = Math.min(1200, wrapperW + 60);
   document.getElementById('gridSection').style.maxWidth = sectionW + 'px';
   document.getElementById('gridWrapper').style.maxWidth = wrapperW + 'px';
   document.getElementById('hintsPanel').style.maxWidth = sectionW + 'px';
-  // pre-transform 格子像素（用于字号计算，3D scale(0.75) 需放大补偿）
+  // pre-transform 格子像素
   map._cellPx = Math.max(minCellPx, wrapperW / map.width);
 
   renderAll();
@@ -940,7 +977,14 @@ function renderOneGrid(containerId, map, grid, refMap, robot) {
   gridEl.style.gridTemplateRows = `repeat(${map.height}, 1fr)`;
   // 根据地图大小动态调整格子字号（3D scale(0.75) 需放大补偿）
   const cellPx = map._cellPx || (480 / map.width);
-  gridEl.style.fontSize = Math.max(11, Math.min(34, cellPx * 0.56)) + 'px';
+  const has3D = map._hasElevation;
+  gridEl.style.fontSize = Math.max(11, Math.min(has3D ? 34 : 26, cellPx * (has3D ? 0.56 : 0.42))) + 'px';
+
+  // 3D 模式：设置 elevation 高度（约2个格子边长）
+  if (has3D) {
+    gridEl.style.setProperty('--elev-h', Math.round(cellPx * 2) + 'px');
+  }
+
   gridEl.innerHTML = '';
 
   // 收集有梯子的边（ladderDirections）→ 在边上渲染梯子图标
@@ -1069,33 +1113,47 @@ function renderOneGrid(containerId, map, grid, refMap, robot) {
 function renderRobot(gridEl, robot, mapWidth) {
   const cellSize = (gridEl.getBoundingClientRect().width || gridEl.clientWidth) / mapWidth;
   if (cellSize <= 0) { requestAnimationFrame(() => renderGrid()); return; }
-  const R = cellSize * 0.16;
-  const noseW = R * 0.7;
-  const noseH = R * 0.8;
+  const has3D = state.currentMap && state.currentMap._hasElevation;
+
+  // 基础尺寸
+  const R = cellSize * (has3D ? 0.22 : 0.16);  // 3D模式下稍大
   const margin = cellSize * 0.06;
   const cx = cellSize / 2;
   const cy = cellSize / 2;
 
-  // 3D elevation：高台机器人在 Z 轴浮起
-  const elevZ = (robot.elevation || 0) * 24; // 匹配 CSS translateZ(24px)
+  // 身体圆心位置
+  let bx = cx, by = cy;
+  if (!has3D) {
+    // 平面模式：身体偏移留出方向指示空间
+    switch (robot.direction) {
+      case Direction.UP:    by = margin + R; break;
+      case Direction.RIGHT: bx = cellSize - margin - R; break;
+      case Direction.DOWN:  by = cellSize - margin - R; break;
+      case Direction.LEFT:  bx = margin + R; break;
+    }
+  }
 
-  let bx, by;
+  // 构建 robot transform
+  let robotTransform = '';
+  if (has3D) {
+    // 3D模式：站立于格子上，面向观众（counter-rotate 抵消网格倾斜）
+    robotTransform = 'rotateX(-55deg)';
+    if ((robot.elevation || 0) > 0) {
+      robotTransform += ' translateZ(var(--elev-h, 80px))';
+    }
+  }
 
-  let noseDir, noseLeft, noseTop, noseBorderW;
-  const hw = noseW / 2;
-  switch (robot.direction) {
-    case Direction.UP:
-      noseDir = 'dir-up'; noseLeft = bx - hw; noseTop = by - R - noseH + 1;
-      noseBorderW = `0 ${hw}px ${noseH}px ${hw}px`; break;
-    case Direction.RIGHT:
-      noseDir = 'dir-right'; noseLeft = bx + R - 1; noseTop = by - hw;
-      noseBorderW = `${hw}px 0 ${hw}px ${noseH}px`; break;
-    case Direction.DOWN:
-      noseDir = 'dir-down'; noseLeft = bx - hw; noseTop = by + R - 1;
-      noseBorderW = `${noseH}px ${hw}px 0 ${hw}px`; break;
-    case Direction.LEFT:
-      noseDir = 'dir-left'; noseLeft = bx - R - noseH + 1; noseTop = by - hw;
-      noseBorderW = `${hw}px ${noseH}px ${hw}px 0`; break;
+  // 方向指示：3D模式用大箭头叠加在身体上，平面模式用CSS三角形鼻子
+  let dirIndicator = '';
+  if (has3D) {
+    // 3D模式：身体居中，叠加彩色方向箭头
+    const arrowMap = {
+      [Direction.UP]:    '⬆',
+      [Direction.RIGHT]: '➡',
+      [Direction.DOWN]:  '⬇',
+      [Direction.LEFT]:  '⬅',
+    };
+    dirIndicator = `<div class="robot-dir-3d">${arrowMap[robot.direction]}</div>`;
   }
 
   const robotEl = document.createElement('div');
@@ -1104,20 +1162,50 @@ function renderRobot(gridEl, robot, mapWidth) {
   robotEl.style.left = (robot.position.x * cellSize) + 'px';
   robotEl.style.top = (robot.position.y * cellSize) + 'px';
   robotEl.style.zIndex = (robot.elevation || 0) === 1 ? '20' : '6';
-  // 3D 空间中浮起
-  robotEl.style.transform = elevZ > 0 ? `translateZ(${elevZ}px)` : '';
+  robotEl.style.transform = robotTransform;
   robotEl.style.transformStyle = 'preserve-3d';
   robotEl.style.fontSize = (R * 0.9) + 'px';
-  robotEl.innerHTML =
-    `<div class="robot-body" style="
-      width:${R*2}px; height:${R*2}px;
-      left:${bx - R}px; top:${by - R}px;
-      line-height:${R*2}px;
-    ">🤖</div>` +
-    `<div class="robot-nose ${noseDir}" style="
-      left:${noseLeft}px; top:${noseTop}px;
-      border-width: ${noseBorderW};
+
+  if (has3D) {
+    // 3D 站立机器人（圆形身体 + 方向箭头）
+    robotEl.innerHTML =
+      `<div class="robot-body-3d" style="
+        width:${R*2}px; height:${R*2}px;
+        left:${bx - R}px; top:${by - R}px;
+        line-height:${R*2}px;
+      ">🤖</div>` + dirIndicator;
+  } else {
+    // 平面机器人（身体 + CSS三角形鼻子）
+    const noseW = R * 0.7;
+    const noseH = R * 0.8;
+    const hw = noseW / 2;
+    let noseDir, noseLeft, noseTop, noseBorderW;
+    switch (robot.direction) {
+      case Direction.UP:
+        noseDir = 'dir-up'; noseLeft = bx - hw; noseTop = by - R - noseH + 1;
+        noseBorderW = `0 ${hw}px ${noseH}px ${hw}px`; break;
+      case Direction.RIGHT:
+        noseDir = 'dir-right'; noseLeft = bx + R - 1; noseTop = by - hw;
+        noseBorderW = `${hw}px 0 ${hw}px ${noseH}px`; break;
+      case Direction.DOWN:
+        noseDir = 'dir-down'; noseLeft = bx - hw; noseTop = by + R - 1;
+        noseBorderW = `${noseH}px ${hw}px 0 ${hw}px`; break;
+      case Direction.LEFT:
+        noseDir = 'dir-left'; noseLeft = bx - R - noseH + 1; noseTop = by - hw;
+        noseBorderW = `${hw}px ${noseH}px ${hw}px 0`; break;
+    }
+    robotEl.innerHTML =
+      `<div class="robot-body" style="
+        width:${R*2}px; height:${R*2}px;
+        left:${bx - R}px; top:${by - R}px;
+        line-height:${R*2}px;
+      ">🤖</div>` +
+      `<div class="robot-nose ${noseDir}" style="
+        left:${noseLeft}px; top:${noseTop}px;
+        border-width: ${noseBorderW};
     "></div>`;
+  }
+
   gridEl.appendChild(robotEl);
 }
 
