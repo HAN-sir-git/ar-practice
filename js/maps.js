@@ -9,9 +9,9 @@ function F() { return { terrain: TerrainType.FORBIDDEN, material: null, collecte
 function W() { return { terrain: TerrainType.GROUND, material: 'wood', collected: false, isBuildingSite: false, buildingBuilt: null, isClimbPoint: false, boundaryWalls: [] }; }
 function S() { return { terrain: TerrainType.GROUND, material: 'steel', collected: false, isBuildingSite: false, buildingBuilt: null, isClimbPoint: false, boundaryWalls: [] }; }
 function B(type) { return { terrain: TerrainType.GROUND, material: null, collected: false, isBuildingSite: true, buildingSiteType: type || null, buildingBuilt: null, isClimbPoint: false, boundaryWalls: [] }; }
-function BP() { return B('patrol'); }     // 巡驿站建造点 (1木1钢,30分)
-function BE() { return B('emergency'); }   // 应急站建造点 (2木,40分)
-function BC() { return B('communication'); } // 通信站建造点 (2木2钢,50分)
+function BP() { return B('patrol'); }     // 巡驿站建造点 (1木1钢,耗1能量,30分)
+function BE() { return B('emergency'); }   // 应急站建造点 (2木,耗2能量,40分)
+function BC() { return B('communication'); } // 通信站建造点 (2木2钢,耗3能量,50分)
 function C() { return { terrain: TerrainType.GROUND, material: null, collected: false, isBuildingSite: false, buildingBuilt: null, isClimbPoint: true, boundaryWalls: [] }; }
 // 红色箭头（单向墙）：walls 为包含 Direction 的数组，如 [Direction.UP]
 function GW(walls) { return { terrain: TerrainType.GROUND, material: null, collected: false, isBuildingSite: false, buildingBuilt: null, isClimbPoint: false, boundaryWalls: walls || [] }; }
@@ -24,7 +24,7 @@ const PRESET_MAPS = [
     name: '入门 - 初次采集',
     width: 3,
     height: 3,
-    initialEnergy: 10,
+    initialEnergy: 12,
     startPosition: { x: 0, y: 2 },
     startDirection: Direction.UP,
     grid: [
@@ -45,7 +45,7 @@ const PRESET_MAPS = [
     name: '教学 - 障碍绕行',
     width: 5,
     height: 5,
-    initialEnergy: 20,
+    initialEnergy: 22,
     startPosition: { x: 0, y: 4 },
     startDirection: Direction.UP,
     grid: [
@@ -70,7 +70,7 @@ const PRESET_MAPS = [
     name: '教学 - 红色墙翻越',
     width: 5,
     height: 5,
-    initialEnergy: 20,
+    initialEnergy: 22,
     startPosition: { x: 0, y: 4 },
     startDirection: Direction.UP,
     grid: [
@@ -95,7 +95,7 @@ const PRESET_MAPS = [
     name: '教学 - 禁止格跳跃',
     width: 5,
     height: 5,
-    initialEnergy: 20,
+    initialEnergy: 22,
     startPosition: { x: 0, y: 4 },
     startDirection: Direction.UP,
     grid: [
@@ -120,7 +120,7 @@ const PRESET_MAPS = [
     name: '教学 - 双层攀爬',
     width: 5,
     height: 5,
-    initialEnergy: 22,
+    initialEnergy: 24,
     startPosition: { x: 0, y: 4 },
     startDirection: Direction.UP,
     grid: [
@@ -157,7 +157,7 @@ const PRESET_MAPS = [
     name: '基础 - 巡驿站(30分)',
     width: 4,
     height: 3,
-    initialEnergy: 18,
+    initialEnergy: 20,
     startPosition: { x: 0, y: 2 },
     startDirection: Direction.UP,
     grid: [
@@ -165,7 +165,7 @@ const PRESET_MAPS = [
       [W(), G(), G(), S()],
       [G(), G(), G(), G()],
     ],
-    description: '收集1木材+1钢材，建造无人机巡驿站(+30分)。巡驿站消耗材料少且回复1点能量！',
+    description: '收集1木材+1钢材，建造无人机巡驿站(+30分)。巡驿站消耗材料少，消耗1点能量！',
     hints: [
       '木材在(0,1)，钢材在(3,1)，建造点在(1,0)',
       '巡驿站需要：1木材+1钢材 → 30分',
@@ -207,7 +207,7 @@ const PRESET_MAPS = [
     name: '挑战 - 三站全建',
     width: 6,
     height: 6,
-    initialEnergy: 42,
+    initialEnergy: 44,
     startPosition: { x: 0, y: 5 },
     startDirection: Direction.UP,
     grid: [
@@ -234,7 +234,7 @@ const PRESET_MAPS = [
     name: '进阶 - 双层穿梭',
     width: 5,
     height: 4,
-    initialEnergy: 24,
+    initialEnergy: 26,
     startPosition: { x: 0, y: 3 },
     startDirection: Direction.UP,
     // 下层地图
@@ -272,7 +272,7 @@ const PRESET_MAPS = [
     name: '第1关-散落石块',
     width: 10,
     height: 10,
-    initialEnergy: 40,
+    initialEnergy: 42,
     startPosition: { x: 0, y: 9 },
     startDirection: Direction.UP,
     grid: [
@@ -288,7 +288,7 @@ const PRESET_MAPS = [
       [G(), G(), G(), G(), G(), G(), G(), G(), G(), G()],
     ],
     description: '障碍绕行地图。建造巡站。',
-    hints: ['避开障碍物|能量40点'],
+    hints: ['避开障碍物|能量42点'],
   },
 
   // 第2关-曲折小径 (10x10) 建造:急站
@@ -349,7 +349,7 @@ const PRESET_MAPS = [
     name: '第4关-红墙初现',
     width: 12,
     height: 12,
-    initialEnergy: 62,
+    initialEnergy: 66,
     startPosition: { x: 0, y: 11 },
     startDirection: Direction.UP,
     grid: [
@@ -367,7 +367,7 @@ const PRESET_MAPS = [
       [G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G()],
     ],
     description: '障碍绕行+红墙翻越地图。建造巡站、巡站。',
-    hints: ['避开障碍物|红墙需跳跃翻越|能量62点'],
+    hints: ['避开障碍物|红墙需跳跃翻越|能量66点'],
   },
 
   // 第5关-双塔 (14x14) 建造:巡站、急站
@@ -376,7 +376,7 @@ const PRESET_MAPS = [
     name: '第5关-双塔',
     width: 14,
     height: 14,
-    initialEnergy: 72,
+    initialEnergy: 74,
     startPosition: { x: 0, y: 13 },
     startDirection: Direction.UP,
     grid: [
@@ -396,7 +396,7 @@ const PRESET_MAPS = [
       [G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G()],
     ],
     description: '障碍绕行地图。建造巡站、急站。',
-    hints: ['避开障碍物|能量72点'],
+    hints: ['避开障碍物|能量74点'],
   },
 
   // 第6关-禁止通行 (14x14) 建造:巡站、通站
@@ -405,7 +405,7 @@ const PRESET_MAPS = [
     name: '第6关-禁止通行',
     width: 14,
     height: 14,
-    initialEnergy: 80,
+    initialEnergy: 82,
     startPosition: { x: 0, y: 13 },
     startDirection: Direction.UP,
     grid: [
@@ -425,7 +425,7 @@ const PRESET_MAPS = [
       [G(), G(), G(), G(), G(), G(), G(), S(), G(), G(), G(), G(), G(), G()],
     ],
     description: '障碍绕行+红墙翻越+禁止跳跃地图。建造巡站、通站。',
-    hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量80点'],
+    hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量82点'],
   },
 
   // 第7关-三塔阵 (16x16) 建造:巡站、巡站、急站
@@ -434,7 +434,7 @@ const PRESET_MAPS = [
     name: '第7关-三塔阵',
     width: 16,
     height: 16,
-    initialEnergy: 90,
+    initialEnergy: 94,
     startPosition: { x: 0, y: 15 },
     startDirection: Direction.UP,
     grid: [
@@ -456,7 +456,7 @@ const PRESET_MAPS = [
       [G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G()],
     ],
     description: '障碍绕行+红墙翻越地图。建造巡站、巡站、急站。',
-    hints: ['避开障碍物|红墙需跳跃翻越|能量90点'],
+    hints: ['避开障碍物|红墙需跳跃翻越|能量94点'],
   },
 
   // 第8关-三大建筑 (16x16) 建造:巡站、急站、通站
@@ -465,7 +465,7 @@ const PRESET_MAPS = [
     name: '第8关-三大建筑',
     width: 16,
     height: 16,
-    initialEnergy: 100,
+    initialEnergy: 102,
     startPosition: { x: 0, y: 15 },
     startDirection: Direction.UP,
     grid: [
@@ -487,7 +487,7 @@ const PRESET_MAPS = [
       [G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G()],
     ],
     description: '障碍绕行+红墙翻越+禁止跳跃地图。建造巡站、急站、通站。',
-    hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量100点'],
+    hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量102点'],
   },
 
   // 第9关-钢铁森林 (18x18) 建造:巡站、通站、巡站
@@ -496,7 +496,7 @@ const PRESET_MAPS = [
     name: '第9关-钢铁森林',
     width: 18,
     height: 18,
-    initialEnergy: 115,
+    initialEnergy: 119,
     startPosition: { x: 0, y: 17 },
     startDirection: Direction.UP,
     grid: [
@@ -520,7 +520,7 @@ const PRESET_MAPS = [
       [G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G()],
     ],
     description: '障碍绕行+红墙翻越+禁止跳跃地图。建造巡站、通站、巡站。',
-    hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量115点'],
+    hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量119点'],
   },
 
   // 第10关-四大天王 (18x18) 建造:巡站、急站、急站、通站
@@ -529,7 +529,7 @@ const PRESET_MAPS = [
     name: '第10关-四大天王',
     width: 18,
     height: 18,
-    initialEnergy: 130,
+    initialEnergy: 132,
     startPosition: { x: 0, y: 17 },
     startDirection: Direction.UP,
     grid: [
@@ -553,7 +553,7 @@ const PRESET_MAPS = [
       [G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G()],
     ],
     description: '障碍绕行+红墙翻越+禁止跳跃地图。建造巡站、急站、急站、通站。',
-    hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量130点'],
+    hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量132点'],
   },
 
   // 第11关-终极试炼 (20x20) 建造:巡站、巡站、急站、急站、通站、通站
@@ -562,7 +562,7 @@ const PRESET_MAPS = [
     name: '第11关-终极试炼',
     width: 20,
     height: 20,
-    initialEnergy: 160,
+    initialEnergy: 164,
     startPosition: { x: 0, y: 19 },
     startDirection: Direction.UP,
     grid: [
@@ -588,7 +588,7 @@ const PRESET_MAPS = [
       [G(), G(), G(), G(), G(), G(), G(), G(), S(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G(), G()],
     ],
     description: '障碍绕行+红墙翻越+禁止跳跃地图。建造巡站、巡站、急站、急站、通站、通站。',
-    hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量160点'],
+    hints: ['避开障碍物|红墙需跳跃翻越|禁止格需跳跃跨过|能量164点'],
   },
 
 // 共11张通过连通性验证的关卡地图

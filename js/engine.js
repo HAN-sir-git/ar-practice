@@ -65,7 +65,10 @@ function getInactiveGrid(snap) {
 
 // --- 核心执行函数 ---
 
-function executeCard(snap, cardType) {
+function executeCard(snap, cardItem) {
+  // 支持字符串和 {type, ...} 对象两种格式
+  const cardType = (typeof cardItem === 'object' && cardItem !== null) ? cardItem.type : cardItem;
+
   const log = {
     cardIndex: snap.cardIndex,
     cardType,
@@ -254,6 +257,12 @@ function executeCard(snap, cardType) {
             log.errorMessage = `材料不足！${bdef.name}需要${bdef.cost.wood}木材、${bdef.cost.steel}钢材`;
             break;
           }
+          // 检查建造后能量是否会耗尽（动作卡已扣除1点，此处检查建筑自身消耗）
+          if (bdef.energyDelta < 0 && next.energy <= Math.abs(bdef.energyDelta)) {
+            log.success = false;
+            log.errorMessage = `能量不足！建造${bdef.name}会使能量耗尽，需要至少${Math.abs(bdef.energyDelta) + 1}点能量`;
+            break;
+          }
           next.wood -= bdef.cost.wood;
           next.steel -= bdef.cost.steel;
           next.energy += bdef.energyDelta;
@@ -272,6 +281,24 @@ function executeCard(snap, cardType) {
       // 空动作
       next.energy -= 1;
       log.message = '此处没有可采集的材料或可建造的地点';
+      break;
+    }
+
+    case CardType.LOOP: {
+      // 循环开始标记：不消耗能量，仅传递元数据
+      const loopCount = (typeof cardItem === 'object' && cardItem !== null)
+        ? (cardItem.count || 1)
+        : 1;
+      log.message = '开始循环 ' + loopCount + ' 次';
+      log.isLoopStart = true;
+      log.loopCount = loopCount;
+      break;
+    }
+
+    case CardType.END_LOOP: {
+      // 循环结束标记：不消耗能量
+      log.message = '循环体结束';
+      log.isLoopEnd = true;
       break;
     }
 
@@ -315,6 +342,11 @@ function applyBuilding(snap, buildingType) {
 
   if (next.wood < bdef.cost.wood || next.steel < bdef.cost.steel) {
     return { success: false, error: `材料不足！需要${bdef.cost.wood}木材、${bdef.cost.steel}钢材，现有${next.wood}木材、${next.steel}钢材` };
+  }
+
+  // 检查建造后能量是否会耗尽（动作卡已扣除1点，此处仅检查建筑自身消耗）
+  if (bdef.energyDelta < 0 && next.energy <= Math.abs(bdef.energyDelta)) {
+    return { success: false, error: `能量不足！建造${bdef.name}会使能量耗尽，需要至少${Math.abs(bdef.energyDelta) + 1}点能量` };
   }
 
   next.wood -= bdef.cost.wood;

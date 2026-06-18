@@ -372,6 +372,149 @@ body {
 
 .program-stats { font-size: 0.8rem; color: #888; margin-top: 6px; }
 
+/* ===== 循环块状布局 ===== */
+.program-area.block-layout {
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 循环块容器 */
+.loop-block {
+  border: 2px solid #9C27B0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #faf5fc;
+  margin: 4px 0;
+}
+.loop-block.editing {
+  border-color: #7B1FA2;
+  box-shadow: 0 0 8px rgba(156,39,176,0.3);
+}
+
+/* 循环头部 */
+.loop-block-header {
+  background: #9C27B0;
+  color: #fff;
+  padding: 6px 12px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.loop-block-header:hover { background: #8E24AA; }
+.loop-block-header.executed { opacity: 0.5; }
+.loop-block-header.current { outline: 3px solid #ffeb3b; outline-offset: -2px; }
+.loop-block-header .loop-count-badge {
+  display: inline-block;
+  background: rgba(255,255,255,0.35);
+  border-radius: 10px;
+  padding: 1px 8px;
+  margin: 0 2px;
+  font-weight: 700;
+  min-width: 20px;
+  text-align: center;
+}
+.loop-block-header .loop-count-btn {
+  display: inline-block;
+  width: 18px; height: 18px;
+  line-height: 16px;
+  text-align: center;
+  background: rgba(255,255,255,0.25);
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.loop-block-header .loop-count-btn:hover { background: rgba(255,255,255,0.5); }
+.loop-block-header .del { margin-left: auto; }
+
+/* 循环体 */
+.loop-block-body {
+  padding: 8px 12px;
+  min-height: 36px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.loop-empty-hint {
+  color: #bbb;
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
+/* 循环尾部 */
+.loop-block-footer {
+  background: #E1BEE7;
+  color: #7B1FA2;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  border-top: 1px dashed #CE93D8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.loop-block-footer:hover { background: #CE93D8; }
+.loop-block-footer.editing {
+  background: #CE93D8;
+  animation: pulse-footer 1.5s infinite;
+}
+.loop-block-footer .del { font-size: 0.7rem; opacity: 0.6; }
+.loop-block-footer .del:hover { opacity: 1; }
+
+@keyframes pulse-footer {
+  0%, 100% { background: #CE93D8; }
+  50% { background: #E1BEE7; }
+}
+
+/* 循环体内卡牌缩小 */
+.loop-block-body .program-card {
+  font-size: 0.75rem;
+  padding: 4px 8px;
+}
+.loop-block-body .program-card .del {
+  font-size: 0.6rem;
+}
+
+/* 卡片流（横向排列） */
+.card-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.program-card.in-loop {
+  border-left: 2px solid #E1BEE7;
+}
+
+/* 循环次数数字键盘 */
+.loop-num-btn {
+  width: 48px; height: 48px;
+  border: 2px solid #9C27B0;
+  border-radius: 12px;
+  background: #f3e5f5;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #7B1FA2;
+  cursor: pointer;
+  transition: background 0.12s, transform 0.08s;
+}
+.loop-num-btn:hover { background: #e1bee7; }
+.loop-num-btn:active { transform: scale(0.9); background: #ce93d8; color: #fff; }
+.loop-num-btn.active {
+  background: #9C27B0;
+  color: #fff;
+  border-color: #7B1FA2;
+}
+
 /* ===== 建筑选择弹窗 ===== */
 .modal-overlay {
   display: none; position: fixed; inset: 0;
@@ -514,6 +657,21 @@ body {
   </div>
 </div>
 
+<!-- 循环次数选择弹窗 -->
+<div class="modal-overlay" id="loopModal">
+  <div class="modal-box" style="max-width:360px;">
+    <h2>🔁 循环次数</h2>
+    <p style="text-align:center;margin-bottom:14px;color:#666;">选择要重复执行的次数：</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;" id="loopNumPad"></div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button class="ctrl-btn" style="flex:1;background:#9C27B0;color:#fff;justify-content:center;"
+              onclick="confirmLoop()">✅ 确定</button>
+      <button class="ctrl-btn btn-reset" style="flex:1;justify-content:center;"
+              onclick="hideLoopModal()">取消</button>
+    </div>
+  </div>
+</div>
+
 <!-- JS文件 -->
 <script src="js/constants.js"></script>
 <script src="js/engine.js"></script>
@@ -536,11 +694,159 @@ const state = {
   pendingBuilding: null,
   executedIndex: -1,
   currentLayer: 'lower',  // 双层地图当前所在层
+  loopStack: [],          // 循环栈: [{loopMarkerIndex, count, remainingIterations}]
+  editingLoopIndex: -1,   // 当前正在编辑的LOOP索引(-1=顶层)，新卡牌将插入此循环体内
 };
 
 // --- 初始化 ---
 function init() {
   renderHomePage();
+}
+
+// --- 重置执行状态 ---
+function resetExecutionState() {
+  stopAuto();
+  state.phase = Phase.EDITING;
+  state.snapshots = [];
+  state.currentSnapshot = state.currentMap
+    ? createInitialSnapshot(state.currentMap)
+    : null;
+  state.actionLog = [];
+  state.executedIndex = -1;
+  state.pendingBuilding = null;
+  state.loopStack = [];
+  state.editingLoopIndex = -1;
+  state.currentLayer = 'lower';
+}
+
+// --- 完成循环编辑（点击END_LOOP后调用） ---
+function completeLoop(endLoopIndex) {
+  if (state.phase === Phase.RUNNING) return;
+  // 找到对应的LOOP
+  const loopIdx = findMatchingLoop(endLoopIndex);
+  if (loopIdx < 0) return;
+  // 如果当前正在编辑这个循环，则退出到外层
+  if (state.editingLoopIndex === loopIdx) {
+    // 查找外层循环
+    let outerLoopIdx = -1;
+    let depth = 0;
+    for (let i = loopIdx - 1; i >= 0; i--) {
+      const item = state.program[i];
+      const t = (typeof item === 'object' && item !== null) ? item.type : item;
+      if (t === 'end_loop') depth++;
+      else if (t === 'loop') {
+        if (depth === 0) { outerLoopIdx = i; break; }
+        depth--;
+      }
+    }
+    state.editingLoopIndex = outerLoopIdx;  // 父循环或-1(顶层)
+  }
+  renderProgram();
+  if (state.editingLoopIndex < 0) {
+    showToast('✅ 循环配置完成，回到主流程');
+  } else {
+    showToast('✅ 回到外层循环');
+  }
+}
+
+// --- 循环配对查找 ---
+function findMatchingEndLoop(loopIndex) {
+  let depth = 1;
+  for (let i = loopIndex + 1; i < state.program.length; i++) {
+    const item = state.program[i];
+    const t = (typeof item === 'object' && item !== null) ? item.type : item;
+    if (t === 'loop') depth++;
+    else if (t === 'end_loop') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function findMatchingLoop(endLoopIndex) {
+  let depth = 1;
+  for (let i = endLoopIndex - 1; i >= 0; i--) {
+    const item = state.program[i];
+    const t = (typeof item === 'object' && item !== null) ? item.type : item;
+    if (t === 'end_loop') depth++;
+    else if (t === 'loop') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+// --- 找到新卡牌应插入的位置 ---
+// editingLoopIndex >= 0: 插入到该LOOP对应的END_LOOP之前
+// editingLoopIndex == -1: 追加到程序末尾
+function getInsertionIndex(program) {
+  if (state.editingLoopIndex >= 0) {
+    const endIdx = findMatchingEndLoop(state.editingLoopIndex);
+    if (endIdx >= 0) return endIdx;  // 插入到该循环的END_LOOP之前
+  }
+  return program.length;  // 顶层：追加到末尾
+}
+
+// --- 循环次数弹窗 ---
+let pendingLoopCount = 2;
+
+function showLoopModal() {
+  if (state.phase === Phase.RUNNING) return;
+  pendingLoopCount = 2;
+  renderLoopNumPad();
+  document.getElementById('loopModal').classList.add('show');
+}
+
+function hideLoopModal() {
+  document.getElementById('loopModal').classList.remove('show');
+}
+
+function renderLoopNumPad() {
+  const pad = document.getElementById('loopNumPad');
+  let html = '';
+  for (let n = 1; n <= 9; n++) {
+    html += '<button class="loop-num-btn' + (n === pendingLoopCount ? ' active' : '') +
+            '" onclick="selectLoopCount(' + n + ')">' + n + '</button>';
+  }
+  html += '<button class="loop-num-btn" onclick="selectLoopCount(10)">10</button>';
+  html += '<button class="loop-num-btn" onclick="selectLoopCount(15)">15</button>';
+  html += '<button class="loop-num-btn" onclick="selectLoopCount(20)">20</button>';
+  pad.innerHTML = html;
+}
+
+function selectLoopCount(n) {
+  pendingLoopCount = Math.max(1, Math.min(99, n));
+  renderLoopNumPad();
+}
+
+function confirmLoop() {
+  hideLoopModal();
+  addCardWithLoop(pendingLoopCount);
+}
+
+function addCardWithLoop(count) {
+  if (state.phase !== Phase.EDITING) {
+    resetExecutionState();
+  }
+  const insertIdx = getInsertionIndex(state.program);
+  state.program.splice(insertIdx, 0,
+    { type: 'loop', count: count },
+    { type: 'end_loop' }
+  );
+  // 自动进入该循环体编辑模式
+  state.editingLoopIndex = insertIdx;
+  renderProgram();
+  updateControls();
+}
+
+function adjustLoopCount(index, delta) {
+  if (state.phase === Phase.RUNNING) return;
+  const item = state.program[index];
+  if (!item || item.type !== 'loop') return;
+  item.count = Math.max(1, Math.min(99, (item.count || 1) + delta));
+  renderProgram();
 }
 
 // --- 首页 ---
@@ -560,6 +866,9 @@ function goHome() {
   state.phase = Phase.EDITING;
   state.currentMap = null;
   state.program = [];
+  state.loopStack = [];
+  state.editingLoopIndex = -1;
+  state.pendingBuilding = null;
   state.currentLayer = 'lower';
   // 重置为单层布局
   document.getElementById('gridMap').style.display = 'grid';
@@ -584,6 +893,9 @@ function loadMap(id) {
   state.currentSnapshot = createInitialSnapshot(map);
   state.actionLog = [];
   state.executedIndex = -1;
+  state.pendingBuilding = null;
+  state.loopStack = [];
+  state.editingLoopIndex = -1;
   state.currentLayer = 'lower';
 
   document.getElementById('homePage').classList.remove('active');
@@ -813,15 +1125,20 @@ function renderStatus() {
 
 // --- 渲染卡牌库 ---
 function renderCardDeck() {
-  document.getElementById('cardDeck').innerHTML = CARD_DEFINITIONS.map(c => `
-    <div class="card-deck-item" style="background:${c.color};" onclick="addCard('${c.type}')" title="${c.desc}">
+  document.getElementById('cardDeck').innerHTML = CARD_DEFINITIONS.map(c => {
+    const clickHandler = c.type === CardType.LOOP
+      ? "showLoopModal()"
+      : "addCard('" + c.type + "')";
+    return `
+    <div class="card-deck-item" style="background:${c.color};" onclick="${clickHandler}" title="${c.desc}">
       <span class="icon">${c.icon}</span>
       <span class="label">${c.label}</span>
     </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
-// --- 渲染编程序列 ---
+// --- 渲染编程序列（块状布局：循环展开为垂直子区域） ---
 function renderProgram() {
   const area = document.getElementById('programArea');
   const countEl = document.getElementById('programCount');
@@ -833,21 +1150,133 @@ function renderProgram() {
     return;
   }
 
-  area.className = 'program-area';
-  countEl.textContent = `(${state.program.length} 张卡牌)`;
+  area.className = 'program-area block-layout';
 
-  area.innerHTML = state.program.map((type, i) => {
-    const def = getCardDef(type);
-    let cls = 'program-card';
-    if (i === state.executedIndex && state.phase === Phase.PAUSED) cls += ' current';
-    if (i < state.executedIndex) cls += ' executed';
-    return `
-      <div class="${cls}" style="background:${def.color};" onclick="removeCard(${i})" title="点击删除">
-        ${def.icon} ${def.label}
-        <span class="del">✕</span>
-      </div>
-    `;
-  }).join('');
+  // 计算有效卡牌数量
+  const effectiveCount = state.program.filter(item => {
+    const t = (typeof item === 'object' && item !== null) ? item.type : item;
+    return t !== 'end_loop';
+  }).length;
+  countEl.textContent = `(${effectiveCount} 张卡牌)`;
+
+  // 递归渲染：将扁平数组转为HTML块
+  area.innerHTML = renderSegments(state.program, 0, state.program.length, 0);
+}
+
+// 将 program[start:end] 渲染为HTML（递归处理嵌套循环）
+function renderSegments(program, start, end, depth) {
+  let html = '';
+  let i = start;
+
+  while (i < end) {
+    const item = program[i];
+    const itemType = (typeof item === 'object' && item !== null) ? item.type : item;
+
+    if (itemType === 'loop') {
+      // 找到匹配的 END_LOOP
+      const endLoopIdx = findMatchingEndLoop(i);
+      if (endLoopIdx < 0 || endLoopIdx >= end) {
+        // 孤立LOOP，当作普通卡牌
+        html += renderCard(item, i, depth, false);
+        i++;
+        continue;
+      }
+
+      // 渲染整个循环块
+      const count = (typeof item === 'object') ? (item.count || 1) : 1;
+      const isEditing = (state.editingLoopIndex === i);
+      const loopBody = renderSegments(program, i + 1, endLoopIdx, depth + 1);
+
+      html += '<div class="loop-block' + (isEditing ? ' editing' : '') + '" style="margin-left:' + (depth * 16) + 'px;">';
+
+      // 循环头部
+      let headerCls = 'loop-block-header';
+      if (i === state.executedIndex && state.phase === Phase.PAUSED) headerCls += ' current';
+      if (i < state.executedIndex) headerCls += ' executed';
+      html += '<div class="' + headerCls + '" onclick="removeCard(' + i + ')" title="点击删除整组循环">';
+      html += '🔁 循环 ';
+      html += '<span class="loop-count-btn" onclick="event.stopPropagation();adjustLoopCount(' + i + ',-1)">−</span>';
+      html += '<span class="loop-count-badge">' + count + '</span>';
+      html += '<span class="loop-count-btn" onclick="event.stopPropagation();adjustLoopCount(' + i + ',1)">+</span>';
+      html += ' 次';
+      html += '<span class="del">✕</span>';
+      html += '</div>';
+
+      // 循环体（缩小的卡牌区域）
+      html += '<div class="loop-block-body">';
+      if (loopBody) {
+        html += loopBody;
+      } else {
+        html += '<span class="loop-empty-hint">点击卡牌添加到循环体</span>';
+      }
+      html += '</div>';
+
+      // 循环尾部
+      let footerCls = 'loop-block-footer';
+      if (state.editingLoopIndex === i) footerCls += ' editing';
+      if (endLoopIdx === state.executedIndex && state.phase === Phase.PAUSED) footerCls += ' current';
+      if (endLoopIdx < state.executedIndex) footerCls += ' executed';
+      html += '<div class="' + footerCls + '" onclick="completeLoop(' + endLoopIdx + ')" title="点击完成循环配置">';
+      html += '⏎ 结束循环';
+      html += '<span class="del" onclick="event.stopPropagation();removeCard(' + endLoopIdx + ')" title="删除整组循环">✕</span>';
+      html += '</div>';
+
+      html += '</div>';  // .loop-block
+
+      i = endLoopIdx + 1;  // 跳过循环体内容
+    } else if (itemType === 'end_loop') {
+      // END_LOOP 已被 loop 块渲染，跳过
+      i++;
+    } else {
+      // 普通卡牌：收集连续的普通卡牌放入一个flow
+      let flowHtml = '';
+      let flowStart = i;
+      while (i < end) {
+        const it = program[i];
+        const itType = (typeof it === 'object' && it !== null) ? it.type : it;
+        if (itType === 'loop' || itType === 'end_loop') break;
+        flowHtml += renderCard(it, i, depth, true);
+        i++;
+      }
+      if (flowHtml) {
+        html += '<div class="card-flow" style="margin-left:' + (depth * 16) + 'px;">' + flowHtml + '</div>';
+      }
+    }
+  }
+
+  return html;
+}
+
+// 渲染单张卡牌
+function renderCard(item, index, depth, inFlow) {
+  const itemType = (typeof item === 'object' && item !== null) ? item.type : item;
+  const isLoop = itemType === 'loop';
+  const isEnd  = itemType === 'end_loop';
+
+  let cls = 'program-card';
+  if (isLoop) cls += ' loop-start';
+  else if (isEnd) cls += ' loop-end';
+  else if (depth > 0) cls += ' in-loop';
+  if (index === state.executedIndex && state.phase === Phase.PAUSED) cls += ' current';
+  if (index < state.executedIndex) cls += ' executed';
+
+  if (isLoop) {
+    const count = (typeof item === 'object') ? (item.count || 1) : 1;
+    return '<div class="' + cls + '" style="background:#9C27B0;" onclick="removeCard(' + index + ')" title="点击删除整组循环">' +
+      '🔁 循环 ' + count + ' 次<span class="del">✕</span></div>';
+  }
+  if (isEnd) {
+    return '';  // END_LOOP 在 loop-block-footer 中渲染
+  }
+
+  const def = getCardDef(item);
+  const bgColor = def ? def.color : '#888';
+  const icon = def ? def.icon : '?';
+  const label = def ? def.label : '?';
+  return '<div class="' + cls + '" style="background:' + bgColor +
+    ';" onclick="removeCard(' + index + ')" title="点击删除">' +
+    icon + ' ' + label +
+    '<span class="del">✕</span></div>';
 }
 
 // --- 渲染提示 ---
@@ -866,14 +1295,46 @@ function renderHints() {
 // --- 卡牌操作 ---
 function addCard(type) {
   if (state.phase === Phase.RUNNING) return;
-  state.program.push(type);
+  if (state.phase !== Phase.EDITING) {
+    resetExecutionState();
+  }
+  const insertIdx = getInsertionIndex(state.program);
+  state.program.splice(insertIdx, 0, type);
   renderProgram();
   updateControls();
 }
 
 function removeCard(index) {
   if (state.phase === Phase.RUNNING) return;
-  state.program.splice(index, 1);
+  if (state.phase !== Phase.EDITING) {
+    resetExecutionState();
+  }
+
+  const item = state.program[index];
+  const itemType = (typeof item === 'object' && item !== null) ? item.type : item;
+
+  if (itemType === 'loop') {
+    // 配对删除：找到匹配的 END_LOOP 一起删除
+    const endIdx = findMatchingEndLoop(index);
+    if (endIdx >= 0) {
+      state.program.splice(Math.max(index, endIdx), 1);
+      state.program.splice(Math.min(index, endIdx), 1);
+    } else {
+      state.program.splice(index, 1);
+    }
+  } else if (itemType === 'end_loop') {
+    // 配对删除：找到匹配的 LOOP 一起删除
+    const loopIdx = findMatchingLoop(index);
+    if (loopIdx >= 0) {
+      state.program.splice(Math.max(index, loopIdx), 1);
+      state.program.splice(Math.min(index, loopIdx), 1);
+    } else {
+      state.program.splice(index, 1);
+    }
+  } else {
+    state.program.splice(index, 1);
+  }
+
   renderProgram();
   updateControls();
 }
@@ -881,6 +1342,16 @@ function removeCard(index) {
 function onClearProgram() {
   if (state.phase === Phase.RUNNING) return;
   state.program = [];
+  state.loopStack = [];
+  state.editingLoopIndex = -1;
+  if (state.phase !== Phase.EDITING) {
+    state.phase = Phase.EDITING;
+    state.snapshots = [];
+    state.currentSnapshot = state.currentMap ? createInitialSnapshot(state.currentMap) : null;
+    state.actionLog = [];
+    state.executedIndex = -1;
+    state.pendingBuilding = null;
+  }
   renderProgram();
   updateControls();
 }
@@ -904,6 +1375,9 @@ function onPlay() {
     state.currentSnapshot = state.snapshots[0];
     state.actionLog = [];
     state.executedIndex = -1;
+    state.loopStack = [];
+    state.editingLoopIndex = -1;
+    state.pendingBuilding = null;
     renderAll();
   }
 
@@ -913,6 +1387,9 @@ function onPlay() {
     state.currentSnapshot = state.snapshots[0];
     state.actionLog = [];
     state.executedIndex = -1;
+    state.loopStack = [];
+    state.editingLoopIndex = -1;
+    state.pendingBuilding = null;
     renderAll();
   }
 
@@ -934,6 +1411,9 @@ function onStep() {
     state.currentSnapshot = state.snapshots[0];
     state.actionLog = [];
     state.executedIndex = -1;
+    state.loopStack = [];
+    state.editingLoopIndex = -1;
+    state.pendingBuilding = null;
     renderAll();
   }
   state.phase = Phase.PAUSED;
@@ -951,6 +1431,8 @@ function onReset() {
   state.actionLog = [];
   state.executedIndex = -1;
   state.pendingBuilding = null;
+  state.loopStack = [];
+  state.editingLoopIndex = -1;
   state.currentLayer = 'lower';
   hideModal();
   renderAll();
@@ -1018,12 +1500,70 @@ function doStep() {
 }
 
 function doStepRaw(index) {
-  const cardType = state.program[index];
+  const programItem = state.program[index];
   const snap = state.currentSnapshot;
 
-  const { next, log } = executeCard(snap, cardType);
+  const { next, log } = executeCard(snap, programItem);
 
   state.actionLog.push(log);
+
+  // 识别元素类型
+  const itemType = (typeof programItem === 'object' && programItem !== null)
+    ? programItem.type
+    : programItem;
+
+  // --- 循环开始 ---
+  if (itemType === 'loop') {
+    // 检查是否为重入（栈顶已是当前LOOP）
+    const isReentry = state.loopStack.length > 0 &&
+      state.loopStack[state.loopStack.length - 1].loopMarkerIndex === index;
+
+    if (!isReentry) {
+      const count = (typeof programItem === 'object') ? (programItem.count || 1) : 1;
+      state.loopStack.push({
+        loopMarkerIndex: index,
+        count: count,
+        remainingIterations: count,
+      });
+    }
+
+    state.executedIndex = index;
+    state.snapshots.push(next);
+    state.currentSnapshot = next;
+    state.currentLayer = next.currentLayer || 'lower';
+    renderAll();
+    renderProgram();
+    return;
+  }
+
+  // --- 循环结束 ---
+  if (itemType === 'end_loop') {
+    state.snapshots.push(next);
+    state.currentSnapshot = next;
+
+    if (state.loopStack.length === 0) {
+      // 孤立 END_LOOP，当作无操作
+      state.executedIndex = index;
+    } else {
+      const topLoop = state.loopStack[state.loopStack.length - 1];
+      topLoop.remainingIterations--;
+
+      if (topLoop.remainingIterations > 0) {
+        // 跳回 LOOP 标记处（下一步将执行 LOOP，检测为重入）
+        state.executedIndex = topLoop.loopMarkerIndex - 1;
+        showToast('🔁 循环剩余 ' + topLoop.remainingIterations + ' 次');
+      } else {
+        // 循环完成，出栈
+        state.loopStack.pop();
+        state.executedIndex = index;
+      }
+    }
+    renderAll();
+    renderProgram();
+    return;
+  }
+
+  // --- 普通卡牌（原有逻辑） ---
   state.executedIndex = index;
   state.snapshots.push(next);
   state.currentSnapshot = next;
@@ -1065,6 +1605,8 @@ function finishSimulation(msg) {
   stopAuto();
   state.phase = Phase.FINISHED;
   state.pendingBuilding = null;
+  state.loopStack = [];
+  state.editingLoopIndex = -1;
   hideModal();
   updateControls();
   renderProgram();
@@ -1087,14 +1629,15 @@ function showBuildingModal() {
 
   const opts = document.getElementById('buildingOptions');
   opts.innerHTML = Object.entries(BUILDING_DEFS).map(([type, def]) => {
-    const needEnergy = def.energyDelta < 0 ? Math.abs(def.energyDelta) : 0;
-    const canBuild = snap.wood >= def.cost.wood && snap.steel >= def.cost.steel && (def.energyDelta >= 0 || snap.energy >= needEnergy);
+    const buildingEnergyCost = def.energyDelta < 0 ? Math.abs(def.energyDelta) : 0;
+    const totalEnergyCost = 1 + buildingEnergyCost;  // 动作卡(1) + 建筑消耗
+    const canBuild = snap.wood >= def.cost.wood && snap.steel >= def.cost.steel && snap.energy > totalEnergyCost;
     return `
       <div class="building-opt ${canBuild ? '' : 'disabled'}" onclick="${canBuild ? `chooseBuilding('${type}')` : ''}">
         <span class="b-icon">${def.icon}</span>
         <div class="b-info">
           <div class="b-name">${def.name}</div>
-          <div class="b-cost">需要: 🪵×${def.cost.wood} ⚙️×${def.cost.steel} | ${def.energyDelta >= 0 ? '获得⚡' + def.energyDelta : '消耗⚡' + Math.abs(def.energyDelta)}</div>
+          <div class="b-cost">需要: 🪵×${def.cost.wood} ⚙️×${def.cost.steel} | 消耗⚡${totalEnergyCost} (动作1+建筑${buildingEnergyCost})</div>
         </div>
         <span class="b-score">+${def.score}分</span>
       </div>
@@ -1106,6 +1649,7 @@ function showBuildingModal() {
 
 function hideModal() {
   document.getElementById('buildingModal').classList.remove('show');
+  document.getElementById('loopModal').classList.remove('show');
 }
 
 function chooseBuilding(type) {
