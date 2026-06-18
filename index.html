@@ -160,7 +160,7 @@ body {
 .grid-cell {
   border: 1px solid #ddd;
   display: flex; align-items: center; justify-content: center;
-  font-size: clamp(14px, 4vw, 28px);
+  font-size: inherit;
   position: relative;
   transition: background 0.3s;
   aspect-ratio: 1;
@@ -876,6 +876,8 @@ function goHome() {
   document.getElementById('upperLayerWrap').style.display = 'none';
   document.getElementById('gridWrapper').className = 'grid-wrapper';
   document.getElementById('gridSection').style.maxWidth = '';
+  document.getElementById('gridWrapper').style.maxWidth = '';
+  document.getElementById('hintsPanel').style.maxWidth = '540px';
   document.getElementById('layerIndicator').style.display = 'none';
   document.getElementById('homePage').classList.add('active');
   document.getElementById('practicePage').classList.remove('active');
@@ -908,8 +910,24 @@ function loadMap(id) {
   document.getElementById('lowerLayerWrap').style.display = isDual ? 'block' : 'none';
   document.getElementById('upperLayerWrap').style.display = isDual ? 'block' : 'none';
   document.getElementById('gridWrapper').className = 'grid-wrapper' + (isDual ? ' dual' : '');
-  document.getElementById('gridSection').style.maxWidth = isDual ? '850px' : '540px';
   document.getElementById('layerIndicator').style.display = isDual ? 'inline' : 'none';
+
+  // 动态调整网格区域宽度：确保每个格子至少 36px，防止大地图溢出黑框
+  if (isDual) {
+    document.getElementById('gridSection').style.maxWidth = '850px';
+    document.getElementById('gridWrapper').style.maxWidth = '800px';
+    document.getElementById('hintsPanel').style.maxWidth = '800px';
+    map._cellPx = 36;  // 双层地图格子较小
+  } else {
+    const minCellPx = 36;
+    const gridPx = map.width * minCellPx;
+    const wrapperW = Math.min(1000, Math.max(480, gridPx + 24));
+    const sectionW = wrapperW + 60;
+    document.getElementById('gridSection').style.maxWidth = sectionW + 'px';
+    document.getElementById('gridWrapper').style.maxWidth = wrapperW + 'px';
+    document.getElementById('hintsPanel').style.maxWidth = sectionW + 'px';
+    map._cellPx = Math.max(minCellPx, wrapperW / map.width);
+  }
 
   renderAll();
   updateControls();
@@ -956,6 +974,9 @@ function renderOneGrid(containerId, map, grid, refMap, robot, isActive) {
   gridEl.style.gridTemplateColumns = `repeat(${map.width}, 1fr)`;
   gridEl.style.gridTemplateRows = `repeat(${map.height}, 1fr)`;
   gridEl.style.opacity = isActive ? '1' : '0.6';
+  // 根据地图大小动态调整格子字号，防止大地图内容溢出
+  const cellPx = map._cellPx || (480 / map.width);
+  gridEl.style.fontSize = Math.max(10, Math.min(26, cellPx * 0.42)) + 'px';
   gridEl.innerHTML = '';
 
   // 渲染格子
