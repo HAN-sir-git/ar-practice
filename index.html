@@ -624,6 +624,7 @@ body {
           <button class="ctrl-btn-sm btn-step" id="btnStep" onclick="onStep()">⏭</button>
           <button class="ctrl-btn-sm btn-reset" onclick="onReset()">↺</button>
           <button class="ctrl-btn-sm btn-check" onclick="onClearProgram()">🗑️</button>
+          <button class="ctrl-btn-sm" onclick="onShowSolution()" title="查看参考答案">💡</button>
         </div>
         <div class="speed-control" style="margin-left:4px;">
           <input type="range" min="200" max="1500" value="500" id="speedSlider" oninput="onSpeedChange(this.value)" style="width:60px;">
@@ -1471,6 +1472,22 @@ function findOuterLoop(pos) {
     }
   }
   return -1;
+}
+
+function onShowSolution() {
+  if (state.phase === Phase.RUNNING) return;
+  if (!state.currentMap || !state.currentMap.solution) {
+    showToast('该关卡暂无参考答案', true);
+    return;
+  }
+  if (state.program.length > 0 && !confirm('当前程序将被替换，确定加载参考答案？')) return;
+  resetExecutionState();
+  // 深拷贝solution，避免修改原数据
+  state.program = JSON.parse(JSON.stringify(state.currentMap.solution));
+  state.editingLoopIndex = -1;
+  renderProgram();
+  updateControls();
+  showToast('💡 已加载参考答案 (' + state.program.length + ' 张卡牌)');
 }
 
 function onClearProgram() {
