@@ -28,6 +28,7 @@ const CardType = {
   TURN_LEFT:  'turn_left',
   TURN_RIGHT: 'turn_right',
   JUMP:       'jump',
+  CLIMB:      'climb',
   ACTION:     'action',
   LOOP:       'loop',
   END_LOOP:   'end_loop',
@@ -39,7 +40,8 @@ const CARD_DEFINITIONS = [
   { type: CardType.TURN_LEFT,  label: '左转', icon: '⬅️', desc: '向左转90°', color: '#F5A623' },
   { type: CardType.TURN_RIGHT, label: '右转', icon: '➡️', desc: '向右转90°', color: '#F5A623' },
   { type: CardType.JUMP,       label: '跳跃', icon: '🦘', desc: '向前跳跃2格', color: '#7ED321' },
-  { type: CardType.ACTION,     label: '动作', icon: '⚡', desc: '采集/建造/攀爬', color: '#D0021B' },
+  { type: CardType.CLIMB,      label: '攀爬', icon: '🧗', desc: '在攀爬点切换地图层', color: '#FF9800' },
+  { type: CardType.ACTION,     label: '动作', icon: '⚡', desc: '采集/建造', color: '#D0021B' },
   { type: CardType.LOOP,       label: '循环', icon: '🔁', desc: '重复执行一段程序', color: '#9C27B0' },
 ];
 

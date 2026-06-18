@@ -218,18 +218,31 @@ function executeCard(snap, cardItem) {
       break;
     }
 
-    case CardType.ACTION: {
+    case CardType.CLIMB: {
       const cell = grid[robot.position.y][robot.position.x];
 
-      // 攀爬点：切换地图层
-      if (cell.isClimbPoint && next.isDoubleLayer) {
-        next.currentLayer = next.currentLayer === 'lower' ? 'upper' : 'lower';
+      if (!next.isDoubleLayer) {
         next.energy -= 1;
-        const layerName = next.currentLayer === 'lower' ? '下层' : '上层';
-        log.message = `攀爬到${layerName}！现在在(${robot.position.x},${robot.position.y})`;
-        log.needsLayerSwitch = true;
+        log.message = '当前不是双层地图，无法攀爬';
         break;
       }
+
+      if (!cell.isClimbPoint) {
+        next.energy -= 1;
+        log.message = '此处没有攀爬点，无法攀爬';
+        break;
+      }
+
+      next.currentLayer = next.currentLayer === 'lower' ? 'upper' : 'lower';
+      next.energy -= 1;
+      const layerName = next.currentLayer === 'lower' ? '下层' : '上层';
+      log.message = `攀爬到${layerName}！现在在(${robot.position.x},${robot.position.y})`;
+      log.needsLayerSwitch = true;
+      break;
+    }
+
+    case CardType.ACTION: {
+      const cell = grid[robot.position.y][robot.position.x];
 
       // 采集材料
       if (cell.material && !cell.collected) {
