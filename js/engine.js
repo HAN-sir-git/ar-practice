@@ -268,10 +268,19 @@ function executeCard(snap, cardItem) {
         break;
       }
 
+      // 检查目标格子是否可通行
+      if (!isPassable(targetCell)) {
+        log.success = false;
+        log.errorMessage = '梯子对面无法通行！';
+        next.energy -= 1;
+        break;
+      }
+
       next.energy -= 1;
       robot.elevation = targetElevation;
+      robot.position = target;
       const levelName = targetElevation === 1 ? '高台' : '地面';
-      log.message = `攀爬梯子到达${levelName}！现在在(${robot.position.x},${robot.position.y})，高度${targetElevation}`;
+      log.message = `攀爬梯子到达${levelName} (${target.x},${target.y})！`;
       log.needsElevationChange = true;
       break;
     }
