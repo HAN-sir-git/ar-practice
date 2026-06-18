@@ -325,7 +325,8 @@ function executeCard(snap, cardItem) {
           // 建造能耗 = energyDelta（已包含动作卡消耗，不额外扣）
           if (bdef.energyDelta < 0 && next.energy <= Math.abs(bdef.energyDelta)) {
             log.success = false;
-            log.errorMessage = `能量不足！建造${bdef.name}需要${Math.abs(bdef.energyDelta)}点能量，当前仅剩${next.energy}点`;
+            next.energy -= 1;  // 能量不足，动作卡仍消耗1能量
+            log.errorMessage = `能量不足！建造${bdef.name}需要${Math.abs(bdef.energyDelta)}点能量，当前仅剩${next.energy + 1}点`;
             break;
           }
           next.wood -= bdef.cost.wood;
