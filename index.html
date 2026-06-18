@@ -104,42 +104,18 @@ body {
 }
 .panel h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; color: #555; }
 
-/* ===== 网格地图 ===== */
+/* ===== 3D 等距网格 ===== */
+.grid-section {
+  perspective: 1400px;
+  perspective-origin: 50% 35%;
+}
 .grid-wrapper {
   position: relative;
   width: 100%;
-  max-width: 480px;
-  padding: 12px;
-  aspect-ratio: auto;
   margin: 0 auto;
-}
-/* 高台格子 (elevation=1) — 浮起阴影效果 */
-.grid-cell.elevated {
-  background: #f5f0e8 !important;
-  box-shadow:
-    0 4px 12px rgba(0,0,0,0.25),
-    inset 0 1px 0 rgba(255,255,255,0.6);
-  transform: translateY(-3px);
-  z-index: 5;
-  border-color: #c8b89a;
-}
-.grid-cell.elevated.building-site {
-  background: #e8e0d0 !important;
-  box-shadow:
-    0 4px 12px rgba(0,0,0,0.25),
-    inset 0 1px 0 rgba(255,255,255,0.6);
-}
-.grid-cell.elevated.built {
-  background: #d4e8d0 !important;
-}
-/* 梯子图标（格子边缘） */
-.ladder-marker {
-  position: absolute; z-index: 10; pointer-events: none;
-  font-size: 0.55em;
-  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4));
-  background: rgba(255,255,255,0.7);
-  border-radius: 3px;
-  padding: 0 1px;
+  padding: 50px 30px;
+  /* 让旋转后的菱形网格有足够空间 */
+  overflow: visible;
 }
 .grid-map {
   display: grid;
@@ -148,6 +124,44 @@ body {
   border-radius: 8px;
   overflow: visible;
   position: relative;
+  /* 3D 等距变换：先缩放→旋转Z 45°→倾斜X 55° */
+  transform: rotateX(55deg) rotateZ(45deg) scale(0.75);
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  /* 地板阴影 */
+  box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+}
+/* 高台格子 — 在Z轴上真正站起来 */
+.grid-cell.elevated {
+  transform: translateZ(24px);
+  z-index: 5;
+  background: #f5f0e8 !important;
+  border-color: #c8b89a;
+  /* 底部阴影模拟高度+侧壁色块 */
+  box-shadow:
+    0 10px 0 0 #b8a890,
+    0 10px 20px rgba(0,0,0,0.25);
+}
+.grid-cell.elevated.building-site {
+  background: #e8e0d0 !important;
+  box-shadow:
+    0 10px 0 0 #a89880,
+    0 10px 20px rgba(0,0,0,0.25);
+}
+.grid-cell.elevated.built {
+  background: #d4e8d0 !important;
+  box-shadow:
+    0 10px 0 0 #88a878,
+    0 10px 20px rgba(0,0,0,0.25);
+}
+/* 梯子图标（格子边缘，3D空间内） */
+.ladder-marker {
+  position: absolute; z-index: 10; pointer-events: none;
+  font-size: 0.55em;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4));
+  background: rgba(255,255,255,0.7);
+  border-radius: 3px;
+  padding: 0 1px;
 }
 .grid-cell {
   border: 1px solid #ddd;
@@ -269,7 +283,7 @@ body {
   border-top: solid transparent; border-bottom: solid transparent;
   border-left: solid #1a73e8;
 }
-.robot-sprite.animating { transition: left 0.4s ease, top 0.4s ease; }
+.robot-sprite.animating { transition: left 0.4s ease, top 0.4s ease, transform 0.3s ease; }
 .robot-sprite.no-anim { transition: none; }
 
 /* ===== 状态面板 ===== */
@@ -884,14 +898,16 @@ function loadMap(id) {
   document.getElementById('gridMap').style.display = 'grid';
   document.getElementById('gridWrapper').className = 'grid-wrapper';
 
-  // 动态调整网格区域宽度：确保每个格子至少 36px
-  const minCellPx = 36;
+  // 动态调整网格区域宽度：3D视角菱形需要更大空间
+  const minCellPx = 42;
   const gridPx = map.width * minCellPx;
-  const wrapperW = Math.min(1000, Math.max(480, gridPx + 24));
-  const sectionW = wrapperW + 60;
+  // 3D菱形占用约1.4倍宽度，缩小至0.75倍 → 实际需要约1.05倍
+  const wrapperW = Math.min(1100, Math.max(540, gridPx + 50));
+  const sectionW = Math.min(1200, wrapperW + 60);
   document.getElementById('gridSection').style.maxWidth = sectionW + 'px';
   document.getElementById('gridWrapper').style.maxWidth = wrapperW + 'px';
   document.getElementById('hintsPanel').style.maxWidth = sectionW + 'px';
+  // pre-transform 格子像素（用于字号计算，3D scale(0.75) 需放大补偿）
   map._cellPx = Math.max(minCellPx, wrapperW / map.width);
 
   renderAll();
@@ -922,9 +938,9 @@ function renderOneGrid(containerId, map, grid, refMap, robot) {
   gridEl.style.aspectRatio = `${map.width} / ${map.height}`;
   gridEl.style.gridTemplateColumns = `repeat(${map.width}, 1fr)`;
   gridEl.style.gridTemplateRows = `repeat(${map.height}, 1fr)`;
-  // 根据地图大小动态调整格子字号，防止大地图内容溢出
+  // 根据地图大小动态调整格子字号（3D scale(0.75) 需放大补偿）
   const cellPx = map._cellPx || (480 / map.width);
-  gridEl.style.fontSize = Math.max(10, Math.min(26, cellPx * 0.42)) + 'px';
+  gridEl.style.fontSize = Math.max(11, Math.min(34, cellPx * 0.56)) + 'px';
   gridEl.innerHTML = '';
 
   // 收集有梯子的边（ladderDirections）→ 在边上渲染梯子图标
@@ -1060,8 +1076,8 @@ function renderRobot(gridEl, robot, mapWidth) {
   const cx = cellSize / 2;
   const cy = cellSize / 2;
 
-  // elevation 偏移：高台机器人向上浮起
-  const elevOffset = (robot.elevation || 0) * cellSize * 0.35;
+  // 3D elevation：高台机器人在 Z 轴浮起
+  const elevZ = (robot.elevation || 0) * 24; // 匹配 CSS translateZ(24px)
 
   let bx, by;
 
@@ -1086,8 +1102,11 @@ function renderRobot(gridEl, robot, mapWidth) {
   robotEl.className = 'robot-sprite no-anim';
   robotEl.id = 'robotEl';
   robotEl.style.left = (robot.position.x * cellSize) + 'px';
-  robotEl.style.top = (robot.position.y * cellSize - elevOffset) + 'px';
+  robotEl.style.top = (robot.position.y * cellSize) + 'px';
   robotEl.style.zIndex = (robot.elevation || 0) === 1 ? '20' : '6';
+  // 3D 空间中浮起
+  robotEl.style.transform = elevZ > 0 ? `translateZ(${elevZ}px)` : '';
+  robotEl.style.transformStyle = 'preserve-3d';
   robotEl.style.fontSize = (R * 0.9) + 'px';
   robotEl.innerHTML =
     `<div class="robot-body" style="
