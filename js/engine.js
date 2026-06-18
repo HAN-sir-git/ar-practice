@@ -310,22 +310,22 @@ function executeCard(snap, cardItem) {
         break;
       }
 
-      // 建造点（有指定类型 → 自动建造；无类型 → 弹窗选择）
+      // 建造点
       if (cell.isBuildingSite && !cell.buildingBuilt) {
-        next.energy -= 1;
         if (cell.buildingSiteType) {
           // 指定类型建造点：自动建造
           const bdef = BUILDING_DEFS[cell.buildingSiteType];
           if (!bdef) { log.success = false; log.errorMessage = '未知建造点类型'; break; }
           if (next.wood < bdef.cost.wood || next.steel < bdef.cost.steel) {
             log.success = false;
+            next.energy -= 1;  // 材料不足，动作卡仍消耗1能量
             log.errorMessage = `材料不足！${bdef.name}需要${bdef.cost.wood}木材、${bdef.cost.steel}钢材`;
             break;
           }
-          // 检查建造后能量是否会耗尽（动作卡已扣除1点，此处检查建筑自身消耗）
+          // 建造能耗 = energyDelta（已包含动作卡消耗，不额外扣）
           if (bdef.energyDelta < 0 && next.energy <= Math.abs(bdef.energyDelta)) {
             log.success = false;
-            log.errorMessage = `能量不足！建造${bdef.name}会使能量耗尽，需要至少${Math.abs(bdef.energyDelta) + 1}点能量`;
+            log.errorMessage = `能量不足！建造${bdef.name}需要${Math.abs(bdef.energyDelta)}点能量，当前仅剩${next.energy}点`;
             break;
           }
           next.wood -= bdef.cost.wood;
@@ -336,7 +336,7 @@ function executeCard(snap, cardItem) {
           next.buildingsBuilt.push({ type: cell.buildingSiteType, position: { ...robot.position } });
           log.message = `建造了${bdef.name}！+${bdef.score}分`;
         } else {
-          // 通用建造点：弹窗选择
+          // 通用建造点：弹窗选择（能量由applyBuilding处理）
           log.message = '到达建造点，请选择建筑类型';
           log.needsBuildingChoice = true;
         }
@@ -406,9 +406,9 @@ function applyBuilding(snap, buildingType) {
     return { success: false, error: `材料不足！需要${bdef.cost.wood}木材、${bdef.cost.steel}钢材，现有${next.wood}木材、${next.steel}钢材` };
   }
 
-  // 检查建造后能量是否会耗尽（动作卡已扣除1点，此处仅检查建筑自身消耗）
+  // 建造仅消耗建筑自身能量（energyDelta）
   if (bdef.energyDelta < 0 && next.energy <= Math.abs(bdef.energyDelta)) {
-    return { success: false, error: `能量不足！建造${bdef.name}会使能量耗尽，需要至少${Math.abs(bdef.energyDelta) + 1}点能量` };
+    return { success: false, error: `能量不足！建造${bdef.name}需要${Math.abs(bdef.energyDelta)}点能量，当前仅剩${next.energy}点` };
   }
 
   next.wood -= bdef.cost.wood;

@@ -140,7 +140,7 @@ function bfsMinEnergy(map) {
       const def = BUILDING_DEFS[bs.type];
       if (!def) continue;
       if (wood < def.wood || steel < def.steel) continue;
-      const buildCost = 1 + (def.energyDelta < 0 ? Math.abs(def.energyDelta) : 0);
+      const buildCost = (def.energyDelta < 0 ? Math.abs(def.energyDelta) : 0);
       const newUsed = used + buildCost;
       if (newUsed > initialEnergy) continue;
       const newBMask = bMask | (1 << bi);

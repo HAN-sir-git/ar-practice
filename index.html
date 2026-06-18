@@ -1778,14 +1778,13 @@ function showBuildingModal() {
   const opts = document.getElementById('buildingOptions');
   opts.innerHTML = Object.entries(BUILDING_DEFS).map(([type, def]) => {
     const buildingEnergyCost = def.energyDelta < 0 ? Math.abs(def.energyDelta) : 0;
-    const totalEnergyCost = 1 + buildingEnergyCost;  // 动作卡(1) + 建筑消耗
-    const canBuild = snap.wood >= def.cost.wood && snap.steel >= def.cost.steel && snap.energy > totalEnergyCost;
+    const canBuild = snap.wood >= def.cost.wood && snap.steel >= def.cost.steel && snap.energy > buildingEnergyCost;
     return `
       <div class="building-opt ${canBuild ? '' : 'disabled'}" onclick="${canBuild ? `chooseBuilding('${type}')` : ''}">
         <span class="b-icon">${def.icon}</span>
         <div class="b-info">
           <div class="b-name">${def.name}</div>
-          <div class="b-cost">需要: 🪵×${def.cost.wood} ⚙️×${def.cost.steel} | 消耗⚡${totalEnergyCost} (动作1+建筑${buildingEnergyCost})</div>
+          <div class="b-cost">需要: 🪵×${def.cost.wood} ⚙️×${def.cost.steel} | 消耗⚡${buildingEnergyCost}</div>
         </div>
         <span class="b-score">+${def.score}分</span>
       </div>
